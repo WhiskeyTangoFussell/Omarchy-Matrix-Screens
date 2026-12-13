@@ -306,8 +306,11 @@ Item {
     // Omarchy's launcher checks `pgrep -f org.omarchy.screensaver` first and
     // steps aside when it matches; this process is what it finds.
     markerProc.running = true
+    // The marker file records that the pointer was hidden here, so a shell
+    // that dies mid-screensaver can put it back next start (restoreCursor).
     Quickshell.execDetached(["bash", "-c",
-      "hyprctl eval 'hl.config({ cursor = { invisible = true } })' >/dev/null 2>&1 || hyprctl keyword cursor:invisible true >/dev/null 2>&1"])
+      "touch \"$1\"; hyprctl eval 'hl.config({ cursor = { invisible = true } })' >/dev/null 2>&1 || hyprctl keyword cursor:invisible true >/dev/null 2>&1",
+      "matrix-screens", root.cursorHiddenMarker])
   }
 
   function stopScreensaver() {
@@ -317,7 +320,23 @@ Item {
     markerProc.running = false
     root.cursorAt = ""
     Quickshell.execDetached(["bash", "-c",
-      "hyprctl eval 'hl.config({ cursor = { invisible = false } })' >/dev/null 2>&1 || hyprctl keyword cursor:invisible false >/dev/null 2>&1"])
+      "hyprctl eval 'hl.config({ cursor = { invisible = false } })' >/dev/null 2>&1 || hyprctl keyword cursor:invisible false >/dev/null 2>&1; rm -f \"$1\"",
+      "matrix-screens", root.cursorHiddenMarker])
+  }
+
+  // A shell restart (or crash) while the screensaver runs kills it before
+  // stopScreensaver() can show the pointer again, leaving it invisible. On
+  // start, if the pointer was hidden here and no screensaver is running,
+  // show it. The process check matters for a second instance (the plugin
+  // preview) started while the real screensaver is up; the [r] keeps pgrep
+  // from matching this command line itself.
+  readonly property string cursorHiddenMarker: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/matrix-screens-cursor-hidden"
+
+  function restoreCursor() {
+    Quickshell.execDetached(["bash", "-c",
+      "[[ -e $1 ]] || exit 0; pgrep -f 'org[.]omarchy[.]screensave[r]' >/dev/null && exit 0; "
+      + "hyprctl eval 'hl.config({ cursor = { invisible = false } })' >/dev/null 2>&1 || hyprctl keyword cursor:invisible false >/dev/null 2>&1; rm -f \"$1\"",
+      "matrix-screens", root.cursorHiddenMarker])
   }
 
   Process {
@@ -526,7 +545,10 @@ Item {
     }
   }
 
-  Component.onCompleted: settleTimer.restart()
+  Component.onCompleted: {
+    settleTimer.restart()
+    if (!root.screensaverShowing) root.restoreCursor()
+  }
   Component.onDestruction: if (screensaverShowing) stopScreensaver()
 
   // ---------------------------------------------------------- background
