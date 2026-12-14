@@ -1,14 +1,12 @@
 import Quickshell
-import Quickshell.Io
 import QtQuick
 import qs.Commons
 import qs.Ui
-import "colors.js" as Colors
 import "settings.js" as Settings
 import "rain.js" as Rain
 import "presets.js" as Presets
 
-// The bar panel's settings: the color theme, font, characters, size,
+// The bar panel's settings: the color theme, characters, size,
 // speed, density and variance. Every change is saved to the plugin's
 // settings.json at once and applies to every Omarchy theme; the panel's
 // preview shows it straight away.
@@ -19,8 +17,6 @@ Column {
   property color foreground: Color.foreground
   property string fontFamily: Style.font.family
 
-  readonly property string bundledFont: "CaskaydiaCove Nerd Font Mono"
-  property var monoFamilies: []
 
   // Keyboard cursor on the Theme dropdown (set by the panel).
   property bool themeCursor: false
@@ -39,31 +35,6 @@ Column {
   function set(key, value) {
     if (!rain) return
     rain.setSetting(key, value === Settings.DEFAULTS[key] ? undefined : value)
-  }
-
-  // Bundled font, Omarchy's font, then every installed monospace family.
-  readonly property var fontOptions: {
-    var out = [
-      { value: bundledFont, label: "Caskaydia Cove (bundled)" },
-      { value: "", label: "Omarchy font" + (rain && rain.systemFontFamily ? " (" + rain.systemFontFamily + ")" : "") }
-    ]
-    for (var i = 0; i < monoFamilies.length; i++) {
-      if (monoFamilies[i] !== bundledFont) out.push({ value: monoFamilies[i], label: monoFamilies[i] })
-    }
-    // A configured font that isn't installed still shows as selected.
-    var font = config.fontFamily
-    var known = font === "" || font === bundledFont || monoFamilies.indexOf(font) !== -1
-    if (!known) out.push({ value: font, label: font + " (not installed)" })
-    return out
-  }
-
-  Process {
-    running: true
-    command: ["fc-list", ":spacing=mono", "family"]
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: root.monoFamilies = Colors.monoFamilies(text)
-    }
   }
 
   // A labeled row of choices along a line, e.g. 1 ── 2 ── 3 ── 4. The
@@ -182,24 +153,6 @@ Column {
       onHovered: function (isHovered) { if (isHovered) root.themeHovered() }
     }
 
-    Label { text: "FONT" }
-    SearchableDropdown {
-      id: fontDropdown
-      width: parent.width
-      showLabel: false
-      value: root.config.fontFamily
-      options: root.fontOptions
-      placeholderText: "Search fonts..."
-      foreground: root.foreground
-      fontFamily: root.fontFamily
-      // Picking sets `value` directly; rebind it (likewise below).
-      onChanged: function (v) {
-        root.set("font_family", v)
-        value = Qt.binding(function () { return root.config.fontFamily })
-      }
-    }
-
-
     Label { text: "CHARACTERS" }
     Dropdown {
       id: glyphDropdown
@@ -223,5 +176,5 @@ Column {
     StepPicker { label: "VARIANCE"; key: "variance"; values: Settings.VARIANCE_LEVELS; labels: ["Low", "Medium", "High"] }
   }
 
-  readonly property bool dropdownOpen: themeDropdown.popupOpen || fontDropdown.popupOpen || glyphDropdown.popupOpen
+  readonly property bool dropdownOpen: themeDropdown.popupOpen || glyphDropdown.popupOpen
 }

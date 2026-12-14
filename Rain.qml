@@ -89,8 +89,6 @@ Item {
   readonly property var palette: settings.palette
   readonly property var scheme: settings.scheme
   readonly property string fontFamily: settings.fontFamily
-  readonly property string systemFontFamily: settings.systemFontFamily
-  readonly property int systemFontPixelSize: settings.systemFontPixelSize
   readonly property int fontPixelSize: settings.fontPixelSize
   readonly property color backgroundColor: settings.backgroundColor
   readonly property var themeColors: settings.themeColors

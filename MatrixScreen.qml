@@ -47,8 +47,7 @@ Item {
   property real rainOpacity: 1.0
   property bool profile: false
 
-  // Typography: "" = fallbackFontFamily (Omarchy's font, drawn regular);
-  // any named family is drawn bold, like the other versions' default face.
+  // Typography (the plugin always draws the bundled face, bold).
   property string fontFamily: "monospace"
   property int fontPixelSize: 16
   property bool boldFont: true

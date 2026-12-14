@@ -12,5 +12,5 @@ MatrixScreen {
   rainOpacity: rain.config.opacity
   fontFamily: rain.fontFamily
   fontPixelSize: rain.fontPixelSize
-  boldFont: rain.config.fontFamily.length > 0
+  boldFont: true
 }

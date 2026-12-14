@@ -16,9 +16,6 @@ Item {
   property var userSettings: ({})
   // Used when colors.toml lacks a color (hex strings).
   property var fallbacks: ({ foreground: "#ffffff", background: "#000000", accent: "#00ff00", urgent: "#ff0000" })
-  // Monospace face for font_family = "" (the bundled face is the default).
-  property string systemFontFamily: "monospace"
-  property int systemFontPixelSize: 12
 
   readonly property string home: Quickshell.env("HOME")
   readonly property string stateDir: home + "/.local/state/omarchy/current"
@@ -56,7 +53,8 @@ Item {
   FontLoader { id: boldFont; source: "fonts/CaskaydiaCoveNerdFontMono-Bold.ttf" }
 
   readonly property string bundledFontFamily: regularFont.status === FontLoader.Ready ? regularFont.name : ""
-  readonly property string fontFamily: config.fontFamily.length > 0 ? config.fontFamily : systemFontFamily
+  // The rain's only font: the bundled face (its name once loaded).
+  readonly property string fontFamily: bundledFontFamily || Settings.BUNDLED_FONT
   readonly property int fontPixelSize: config.fontSize
 
   // ---------------------------------------------------------- watchers

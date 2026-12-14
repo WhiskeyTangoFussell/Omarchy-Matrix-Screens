@@ -16,8 +16,6 @@ var DEFAULTS = {
   // The rain's colors: "omarchy" for the active theme's own colors, or one
   // of the presets in presets.js (the Windows and macOS versions' palettes).
   color_theme: "omarchy",
-  // "" = Omarchy's monospace font.
-  font_family: "CaskaydiaCove Nerd Font Mono",
   // One of SIZE_LEVELS.
   font_size: 16,
   glyph_style: "classic",
@@ -48,9 +46,12 @@ var DEFAULTS = {
 }
 
 // The text and display settings the panel edits (and resets).
-var DISPLAY_KEYS = ["font_family", "font_size", "glyph_style", "speed", "variance", "density"]
+var DISPLAY_KEYS = ["font_size", "glyph_style", "speed", "variance", "density"]
 
 var SPEED_RANGE = [1, 4]
+
+// The bundled face (fonts/), the rain's only font.
+var BUNDLED_FONT = "CaskaydiaCove Nerd Font Mono"
 
 // Font size steps in pixels (the panel labels them 1-5); other values round
 // to the nearest one.
@@ -271,7 +272,8 @@ function resolve(userSettings, themeRain, preset) {
   var variance = oneOf(s.variance, VARIANCE_LEVELS, DEFAULTS.variance)
   return {
     colorTheme: preset ? preset.id : "omarchy",
-    fontFamily: String(s.font_family === undefined || s.font_family === null ? "" : s.font_family).trim(),
+    // Not a setting: always the bundled face, drawn bold.
+    fontFamily: BUNDLED_FONT,
     fontSize: nearestLevel(number(s.font_size, DEFAULTS.font_size, 0, 1000), SIZE_LEVELS),
     glyphStyle: String(s.glyph_style || DEFAULTS.glyph_style),
     speed: Math.round(number(s.speed, DEFAULTS.speed, SPEED_RANGE[0], SPEED_RANGE[1])),

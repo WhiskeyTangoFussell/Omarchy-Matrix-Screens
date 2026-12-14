@@ -104,11 +104,6 @@ Item {
       accent: String(Color.accent),
       urgent: String(Color.urgent)
     })
-    systemFontFamily: {
-      var resolved = String(Style.font.resolvedFamily || "").trim()
-      return resolved.length > 0 && resolved !== "monospace" ? resolved : Style.font.family
-    }
-    systemFontPixelSize: Style.font.baseSize
   }
 
   readonly property var themeSource: theme
@@ -121,8 +116,6 @@ Item {
   readonly property var palette: theme.palette
   readonly property var scheme: theme.scheme
   readonly property string fontFamily: theme.fontFamily
-  readonly property string systemFontFamily: theme.systemFontFamily
-  readonly property int systemFontPixelSize: theme.systemFontPixelSize
   readonly property int fontPixelSize: theme.fontPixelSize
   readonly property color backgroundColor: theme.backgroundColor
   readonly property var themeColors: theme.themeColors
