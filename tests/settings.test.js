@@ -41,7 +41,7 @@ test("appearance defaults", () => {
   assert.equal(r.speed, 4)
   assert.equal(r.variance, "medium")
   assert.equal(r.speedSpread, 300)       // the other versions' maximums
-  assert.equal(r.density, 4.5)
+  assert.equal(r.density, 4)
   assert.equal(r.trailLength, 5)
   assert.equal(r.lengthVariance, 100)
   assert.equal(r.mutationRate, 3)
@@ -54,7 +54,9 @@ test("resolve types and clamps every knob", () => {
     variance: "extreme", mutation_rate: 11, gliding_motion: "false" }, null, null)
   assert.equal(r.speed, 4)             // 1-4
   assert.equal(S.resolve({ speed: 2.4 }, null, null).speed, 2)
-  assert.equal(r.density, 1)
+  assert.equal(r.density, 2)             // 2-5
+  assert.equal(S.resolve({ density: 3.5 }, null, null).density, 4)
+  assert.equal(S.resolve({ density: 3.4 }, null, null).density, 3)
   assert.equal(r.fontSize, 48)
   assert.equal(r.frameRate, 30)        // not one of 30, 60, 120, 144
   assert.equal(S.resolve({ frame_rate: 144 }, null, null).frameRate, 144)

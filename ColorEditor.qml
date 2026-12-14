@@ -320,9 +320,9 @@ Column {
     }
 
     StepPicker { label: "SPEED"; key: "speed"; values: [1, 2, 3, 4]; labels: ["1", "2", "3", "4"] }
+    StepPicker { label: "DENSITY"; key: "density"; values: Settings.DENSITY_LEVELS; labels: ["1", "2", "3", "4"] }
     // Speed and length variance together (settings.js VARIANCES).
     StepPicker { label: "VARIANCE"; key: "variance"; values: Settings.VARIANCE_LEVELS; labels: ["Low", "Medium", "High"] }
-    SettingSlider { label: "DENSITY"; key: "density"; minimum: 1; maximum: 10; step: 0.5; format: function (v) { return v.toFixed(1) } }
     SettingSlider { label: "TRAIL LENGTH"; key: "trail_length"; minimum: 1; maximum: 10; step: 1; format: function (v) { return v.toFixed(0) } }
     SettingSlider { label: "GLYPH CHANGES"; key: "mutation_rate"; minimum: 0; maximum: 10; step: 1; format: function (v) { return v.toFixed(0) } }
 

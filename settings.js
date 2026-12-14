@@ -25,7 +25,8 @@ var DEFAULTS = {
   // How much streams differ in speed and length: "low", "medium", "high"
   // (VARIANCES).
   variance: "medium",
-  density: 4.5,
+  // One of DENSITY_LEVELS.
+  density: 4,
   trail_length: 5,
   mutation_rate: 3,
   frame_rate: 30,
@@ -58,6 +59,9 @@ var DISPLAY_KEYS = ["font_family", "font_size", "glyph_style", "speed", "varianc
   "mutation_rate", "frame_rate", "gliding_motion", "bright_heads", "fade_trails", "glow", "blend_colors"]
 
 var SPEED_RANGE = [1, 4]
+
+// Density steps (the panel labels them 1-4); other values round to one.
+var DENSITY_LEVELS = [2, 3, 4, 5]
 
 // The Variance setting: speed spread (how much faster than the base speed a
 // stream may fall, %) and length variance (± % of the mean trail length).
@@ -268,7 +272,7 @@ function resolve(userSettings, themeRain, preset) {
     speed: Math.round(number(s.speed, DEFAULTS.speed, SPEED_RANGE[0], SPEED_RANGE[1])),
     variance: variance,
     speedSpread: VARIANCES[variance].speedSpread,
-    density: number(s.density, DEFAULTS.density, 1, 10),
+    density: Math.round(number(s.density, DEFAULTS.density, DENSITY_LEVELS[0], DENSITY_LEVELS[DENSITY_LEVELS.length - 1])),
     trailLength: number(s.trail_length, DEFAULTS.trail_length, 1, 10),
     lengthVariance: VARIANCES[variance].lengthVariance,
     mutationRate: number(s.mutation_rate, DEFAULTS.mutation_rate, 0, 10),

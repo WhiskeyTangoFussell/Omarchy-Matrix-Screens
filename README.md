@@ -65,7 +65,7 @@ Under the preview is the color theme dropdown; below the switches is the collaps
   | Characters | Classic | Classic (printable ASCII), Hexadecimal, Binary, Unicode (world letters and katakana), Katakana, Katakana (Combined), (Enhanced: mirrored too), (Film: mirrored katakana, digits and symbols) |
   | Speed | 4 | 1–4: 3 to about 7 rows a second |
   | Variance | Medium | how much streams differ in speed and length. Low: all at the base speed and the trail length. Medium: up to +300% faster and ±100% long. High: up to +600% faster and ±200% long |
-  | Density | 4.5 | 1–10: the gap before a column's next stream, 8 s down to 0.15 s on average |
+  | Density | 3 | 1–4: the gap before a column's next stream, about 5.1 s, 3.3 s, 2.1 s or 1.4 s on average |
   | Trail Length | 5 | 1–10: 8% to 68% of the screen height |
   | Glyph Changes | 3 | 0–10: how often characters flip |
   | Frame Rate | 30 fps | 30, 60, 120 or 144; motion follows real time, so this is smoothness only |
@@ -112,7 +112,7 @@ Settings live in the plugin's own file, `~/.config/omarchy/matrix-screens/settin
 | `font_family`, `font_size` | Caskaydia Cove, `16` | `""` = Omarchy's font |
 | `glyph_style` | `"classic"` | `classic`, `hex`, `binary`, `unicode`, `katakana`, `mixed`, `katakanaEnhanced`, `katakanaFilm` |
 | `speed`, `variance` | `4`, `"medium"` | 1–4; `low`, `medium`, `high` |
-| `density` | `4.5` | 1–10 |
+| `density` | `4` | `2`, `3`, `4` or `5` (shown as 1–4); other values round to one |
 | `trail_length` | `5` | 1–10 |
 | `mutation_rate` | `3` | glyph changes, 0–10 |
 | `frame_rate` | `30` | `30`, `60`, `120` or `144` |
