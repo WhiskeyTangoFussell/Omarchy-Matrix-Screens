@@ -47,20 +47,19 @@ test("slider mappings match MatrixSettings", () => {
 
 test("character sets match GlyphStyle, in menu order", () => {
   assert.deepEqual(plain(R.GLYPH_STYLES).map(g => g.label), ["Alphanumeric", "Hexadecimal", "Binary", "Unicode", "Katakana",
-    "Katakana (Film)", "Everything"])
+    "Everything"])
   const count = id => [R.characters(id).characters.length, R.characters(id).mirrored.length]
   assert.deepEqual(count("alphanumeric"), [36, 0])           // A-Z and 0-9
   assert.equal(R.glyphStyle("classic"), "alphanumeric")      // the old name
   assert.deepEqual(count("hex"), [16, 0])
   assert.deepEqual(count("binary"), [2, 0])
   assert.deepEqual(count("katakana"), [56, 56])             // katakana both ways, no digits
-  assert.deepEqual(count("everything"), [697, 56])          // katakana both ways, A-Z, 0-9, world letters
-  assert.equal(new Set(R.characters("everything").characters).size, 697)
+  assert.deepEqual(count("everything"), [708, 56])          // katakana both ways, A-Z, 0-9, symbols, world letters
+  assert.equal(new Set(R.characters("everything").characters).size, 708)
   assert.equal(R.glyphStyle("katakanaEnhanced"), "katakana") // old names
   assert.equal(R.glyphStyle("mixed"), "everything")
-  assert.deepEqual(count("katakanaFilm"), [21, 56])
   assert.deepEqual(count("unicode"), [671, 0])
-  assert.equal(R.glyphStyle("KATAKANAFILM"), "katakanaFilm")
+  assert.equal(R.glyphStyle("KATAKANAFILM"), "katakana")    // Film is gone
   assert.equal(R.glyphStyle("nope"), "alphanumeric")
 })
 
