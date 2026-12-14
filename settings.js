@@ -27,8 +27,6 @@ var DEFAULTS = {
   variance: "medium",
   // One of DENSITY_LEVELS.
   density: 4,
-  gliding_motion: true,
-  blend_colors: true,
 
   opacity: 1.0,
   backdrop_opacity: 0.0,
@@ -49,8 +47,7 @@ var DEFAULTS = {
 }
 
 // The text and display settings the panel edits (and resets).
-var DISPLAY_KEYS = ["font_family", "font_size", "glyph_style", "speed", "variance", "density",
-  "gliding_motion", "blend_colors"]
+var DISPLAY_KEYS = ["font_family", "font_size", "glyph_style", "speed", "variance", "density"]
 
 var SPEED_RANGE = [1, 4]
 
@@ -273,13 +270,15 @@ function resolve(userSettings, themeRain, preset) {
     trailLength: VARIANCES[variance].trailLength,
     lengthVariance: VARIANCES[variance].lengthVariance,
     mutationRate: VARIANCES[variance].mutationRate,
-    glidingMotion: bool(s.gliding_motion, true),
+    // Not a setting: on when plugged in, off on battery (withPower).
+    glidingMotion: true,
     // Not settings: always on (they cost nothing measurable).
     brightHeads: true,
     fadeTrails: true,
     // Not a setting: on when plugged in, off on battery (withPower).
     glow: true,
-    blendColors: bool(s.blend_colors, true),
+    // Not a setting: always on.
+    blendColors: true,
     color: s.color,
     tailColors: tailColors(s.tail_colors),
     headColor: s.head_color,
@@ -298,13 +297,14 @@ function resolve(userSettings, themeRain, preset) {
   }
 }
 
-// The resolved settings for the power source: on battery the head glow is
-// off and the rain runs at 30 frames a second, to save power; plugged in,
-// glow and 60.
+// The resolved settings for the power source: on battery the head glow and
+// gliding motion are off and the rain runs at 30 frames a second, to save
+// power; plugged in, glow, gliding and 60.
 function withPower(config, onBattery) {
   var out = {}
   for (var k in config) out[k] = config[k]
   out.glow = !onBattery
+  out.glidingMotion = !onBattery
   out.frameRate = effectiveFrameRate(config, onBattery)
   return out
 }

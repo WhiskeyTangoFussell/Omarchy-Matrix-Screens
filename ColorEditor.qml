@@ -8,7 +8,7 @@ import "settings.js" as Settings
 import "rain.js" as Rain
 
 // The bar panel's collapsible Appearance Settings section: font, size,
-// characters, speed, density, variance and effects, from the Windows and macOS screen savers' settings. Every
+// characters, speed, density and variance, from the Windows and macOS screen savers' settings. Every
 // change is saved to the plugin's settings.json at once and applies to
 // every theme; the panel's preview shows it straight away.
 Column {
@@ -180,43 +180,6 @@ Column {
     }
   }
 
-  // A labeled on/off switch for one setting.
-  component SettingSwitch: Item {
-    id: sw
-    property string label: ""
-    property string key: ""
-    readonly property bool on: !!root.config[Settings.camel(key)]
-    width: parent ? parent.width : 0
-    implicitHeight: Math.max(switchLabel.implicitHeight, toggle.implicitHeight)
-    opacity: enabled ? 1 : 0.4
-    Text {
-      id: switchLabel
-      anchors.left: parent.left
-      anchors.right: toggle.left
-      anchors.verticalCenter: parent.verticalCenter
-      elide: Text.ElideRight
-      textFormat: Text.PlainText
-      text: sw.label
-      color: root.foreground
-      font.family: root.fontFamily
-      font.pixelSize: Style.font.body
-    }
-    MouseArea {
-      anchors.fill: parent
-      cursorShape: sw.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-      onClicked: if (sw.enabled) root.set(sw.key, !sw.on)
-    }
-    ToggleSwitch {
-      id: toggle
-      anchors.right: parent.right
-      anchors.verticalCenter: parent.verticalCenter
-      checked: sw.on
-      interactive: sw.enabled
-      foreground: root.foreground
-      onToggled: root.set(sw.key, !sw.on)
-    }
-  }
-
   // A collapsible section header: a chevron and the title.
   component SectionHeader: CursorSurface {
     id: header
@@ -323,15 +286,6 @@ Column {
     // Speed and length variance, trail length and glyph changes together
     // (settings.js VARIANCES).
     StepPicker { label: "VARIANCE"; key: "variance"; values: Settings.VARIANCE_LEVELS; labels: ["Low", "Medium", "High"] }
-
-    Label { text: "EFFECTS" }
-    SettingSwitch { label: "Gliding Motion"; key: "gliding_motion" }
-    SettingSwitch {
-      label: "Blend Colors Along Streams"
-      key: "blend_colors"
-      // Blending only means something for multi-color themes.
-      enabled: !!root.rain && root.rain.scheme.kind === "families"
-    }
   }
 
   readonly property bool dropdownOpen: fontDropdown.popupOpen || glyphDropdown.popupOpen

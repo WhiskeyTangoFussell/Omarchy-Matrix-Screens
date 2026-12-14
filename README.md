@@ -9,7 +9,7 @@ Matrix digital rain as your desktop background and screensaver, in your theme's 
 - **Background and screensaver**, each switched on or off on its own. Both draw the same rain with the same font, size, speed and colors.
 - **Every theme works.** With the *Omarchy Theme* color theme the rain takes the active theme's own colors, and follows you when you switch themes.
 - **22 color themes** from the Windows and macOS versions of the Matrix screen saver: Tokyo Night (Neon), two Rainbow Spectrums, Thinkpad, Midnight, Blackout, an animated Rainbow and fifteen single colors.
-- **The Windows and macOS screen savers' rain:** the same engine, settings and defaults: font, size, characters (Classic, Hexadecimal, Binary, Unicode and four Katakana sets), speed, density, variance (speed, length, trail length and glyph changes together), and gliding motion, bright white heads, fading trails and color blending. Plugged in, the rain runs at 60 frames a second with a glow around the heads; on battery, at 30 without it.
+- **The Windows and macOS screen savers' rain:** the same engine, settings and defaults: font, size, characters (Classic, Hexadecimal, Binary, Unicode and four Katakana sets), speed, density, variance (speed, length, trail length and glyph changes together), with bright white heads, fading trails, and multi-color themes blending along each stream. Plugged in, the rain runs at 60 frames a second with gliding heads and a glow around them; on battery, at 30, moving a whole row at a time, without the glow.
 - **Customize from the bar:** every appearance setting and the color theme, with a live preview.
 - **Bundled font:** Caskaydia Cove Nerd Font Mono, so the rain looks the same whatever fonts you have installed.
 - **Light on power:** the background rain stops behind fullscreen windows, under the lock and the screensaver, and while another wallpaper is selected. On battery it runs at 30 frames a second without the head glow.
@@ -66,8 +66,6 @@ Under the preview is the color theme dropdown; below the switches is the collaps
   | Speed | 4 | 1–4: 3 to about 7 rows a second |
   | Variance | Medium | trail length, how much streams differ in speed and length, and how often characters change. Low: trails about 21% of the screen height, all the same speed and length, each character changing about every 6.7 s. Medium: about 28%, up to +300% faster and ±100% long, every 4 s. High: about 35%, up to +600% faster and ±200% long, every 2.9 s |
   | Density | 3 | 1–4: the gap before a column's next stream, about 5.1 s, 3.3 s, 2.1 s or 1.4 s on average |
-  | Gliding Motion | on | the light glides over fixed characters; off moves in whole rows like cmatrix |
-  | Blend Colors Along Streams | on | multi-color themes sweep through their colors along each stream instead of one color per stream |
 - **Color theme**: pick the rain's colors from the dropdown under the preview. Saved in `settings.json` and used for **every theme**. *Omarchy Theme* is the default.
 
 ### Color themes
@@ -107,7 +105,6 @@ Settings live in the plugin's own file, `~/.config/omarchy/matrix-screens/settin
 | `glyph_style` | `"classic"` | `classic`, `hex`, `binary`, `unicode`, `katakana`, `mixed`, `katakanaEnhanced`, `katakanaFilm` |
 | `speed`, `variance` | `4`, `"medium"` | 1–4; `low`, `medium`, `high` |
 | `density` | `4` | `2`, `3`, `4` or `5` (shown as 1–4); other values round to one |
-| `gliding_motion`, `blend_colors` | `true` | the effects (heads are always bright and trails always fade; the head glow is on when plugged in, off on battery) |
 | `on_battery` | `"run"` | `"run"` (at 30 fps, without the glow) or `"pause"` |
 | `background_tile` | `true` | draw rain tiles |
 | `screensaver_dismiss_on_mouse` | `true` | close the screensaver on mouse movement |

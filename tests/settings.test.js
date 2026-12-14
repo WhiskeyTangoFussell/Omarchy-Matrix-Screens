@@ -25,11 +25,10 @@ const osakaJade = {
 const shellFallbacks = { foreground: "#ffffff", background: "#000000", accent: "#00ff00", urgent: "#ff0000" }
 
 test("settings.json beats the defaults, in either key style (the other versions' names work)", () => {
-  const merged = S.merge({ fontSize: 20, glyph_style: "katakana", glidingMotion: false }, null, null)
+  const merged = S.merge({ fontSize: 20, glyph_style: "katakana", onBattery: "pause" }, null, null)
   assert.equal(merged.font_size, 20)
   assert.equal(merged.glyph_style, "katakana")
-  assert.equal(merged.gliding_motion, false)
-  assert.equal(merged.on_battery, "run")
+  assert.equal(merged.on_battery, "pause")
   assert.equal(merged.color_theme, "omarchy")
 })
 
@@ -70,14 +69,16 @@ test("resolve types and clamps every knob", () => {
   const high = S.resolve({ variance: "high" }, null, null)
   assert.deepEqual([high.speedSpread, high.lengthVariance], [600, 200])
   assert.equal(r.mutationRate, 5)     // mutation_rate isn't a setting any more
-  assert.equal(r.glidingMotion, false)
   assert.equal(S.resolve({ pause_when_covered: "false" }, null, null).pauseWhenCovered, false)
 })
 
-test("glow follows the power source, whatever settings.json says", () => {
-  const r = S.resolve({ glow: false }, null, null)
+test("glow and gliding follow the power source, whatever settings.json says", () => {
+  const r = S.resolve({ glow: false, gliding_motion: false, blend_colors: false }, null, null)
   assert.equal(S.withPower(r, false).glow, true)
   assert.equal(S.withPower(r, true).glow, false)
+  assert.equal(S.withPower(r, false).glidingMotion, true)
+  assert.equal(S.withPower(r, true).glidingMotion, false)
+  assert.equal(r.blendColors, true)
   assert.equal(S.withPower(r, true).speed, r.speed)
   assert.equal(r.glow, true)            // untouched
 })
@@ -177,8 +178,6 @@ test("tile arguments follow the resolved palette", () => {
   const r = S.resolve({}, { head_color: "#ffffff", tail_colors: "#aa0000, #bb0000 | #00cc00" }, null)
   const p = S.palette(r, tokyo, shellFallbacks)
   assert.deepEqual(plain(S.tileArgs(r, p, "#1a1b26")), ["#1a1b26", "#aa0000 #bb0000|#00cc00", "#ffffff", "0.85", "3"])
-  const flat = S.resolve({ blend_colors: false }, { head_color: "#ffffff", tail_colors: "#aa0000" }, null)
-  assert.deepEqual(plain(S.tileArgs(flat, S.palette(flat, tokyo, shellFallbacks), "#000000")).slice(3), ["0.85", "0"])
   const plainR = S.resolve({}, { tail_colors: "", color: "green" }, null)
   assert.equal(S.tileArgs(plainR, S.palette(plainR, tokyo, shellFallbacks), "#000000")[1], "#9ece6a")
 })
