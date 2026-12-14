@@ -23,9 +23,9 @@ Matrix digital rain as your desktop background and screensaver, in your theme's 
 | | |
 |---|---|
 | ![The matrix icon in the bar](screenshots/01-bar-icon.png) | The bar icon. Click it for the panel; right-click to start the screensaver. |
-| ![The panel](screenshots/02-panel.png) | The panel: a live preview (click it for the full-screen screensaver) and the two switches. |
+| ![The panel](screenshots/02-panel.png) | The panel: a live preview (click it for the full-screen screensaver), the color theme and the two switches. |
 | ![Customize Text & Display](screenshots/03-panel-text-and-display.png) | **Customize Text & Display**: font, size, characters, speed, density, trails, glyph changes, frame rate and effects. |
-| ![Color Theme](screenshots/06-panel-color-theme.png) | **Color Theme**: *Omarchy Theme* or one of the 22 color themes, with its colors shown below. |
+| ![Color theme dropdown](screenshots/06-panel-color-theme.png) | The color theme dropdown under the preview: *Omarchy Theme* or one of the 22 color themes, with a search box. |
 
 ## Installation
 
@@ -54,7 +54,7 @@ Each theme gets its own rain tile, drawn by the plugin. The Background switch st
 
 ### Customizing
 
-The panel has two collapsible sections. Changes are saved as you make them (sliders when you let go), and the preview shows them straight away.
+Under the preview is the color theme dropdown; below the switches is the collapsible **Customize Text & Display** section. Changes are saved as you make them (sliders when you let go), and the preview shows them straight away.
 
 - **Customize Text & Display**: the Windows and macOS screen savers' settings, with their defaults. Saved in `settings.json` (below) and used for **every theme**.
 
@@ -75,7 +75,7 @@ The panel has two collapsible sections. Changes are saved as you make them (slid
   | Fade Trails | on | trails dim toward black |
   | Glow | on | a soft halo around each head |
   | Blend Colors Along Streams | on | multi-color themes sweep through their colors along each stream instead of one color per stream |
-- **Color Theme**: pick the rain's colors from the dropdown (it has a search box). Saved in `settings.json` and used for **every theme**. *Omarchy Theme* is the default.
+- **Color theme**: pick the rain's colors from the dropdown under the preview (it has a search box). Saved in `settings.json` and used for **every theme**. *Omarchy Theme* is the default.
 
 ### Color themes
 
@@ -132,7 +132,7 @@ $B status
 $B background|screensaver on|off|toggle
 $B screensaver launch|stop
 $B color-theme [<id>|list]   # show, set or list the color theme
-$B colors                    # open the panel at Color Theme
+$B colors                    # open the panel's color theme list
 ```
 
 The shell IPC target is `matrixscreens` (`omarchy-shell matrixscreens status`).
@@ -149,7 +149,7 @@ If a rain tile was your background, pick another one.
 
 ## How it works
 
-`rain.js` is the Windows and macOS screen savers' rain engine (settings, characters, stream simulation and color tables) in JS. `MatrixScreen.qml` keeps each cell's glyph and each column's streams as small squares in textures, and a fragment shader works out every pixel's brightness, color and glow on the GPU; `RainView.qml` binds it to the settings. `Service.qml` hosts `Rain.qml`, which runs the background (bottom layer), the screensaver (overlay layer), the tiles and the IPC. `RainSettings.qml` reads `settings.json` and the theme's colors (`ThemeSource.qml`); `presets.js` holds the color themes. `Panel.qml` is the bar icon. The panel keeps its own `RainSettings` and talks to the service over IPC. `ColorEditor.qml` (with `colors.js`) is the panel's two sections. `bin/matrix-screens` is the command line and draws the tiles.
+`rain.js` is the Windows and macOS screen savers' rain engine (settings, characters, stream simulation and color tables) in JS. `MatrixScreen.qml` keeps each cell's glyph and each column's streams as small squares in textures, and a fragment shader works out every pixel's brightness, color and glow on the GPU; `RainView.qml` binds it to the settings. `Service.qml` hosts `Rain.qml`, which runs the background (bottom layer), the screensaver (overlay layer), the tiles and the IPC. `RainSettings.qml` reads `settings.json` and the theme's colors (`ThemeSource.qml`); `presets.js` holds the color themes. `Panel.qml` is the bar icon. The panel keeps its own `RainSettings` and talks to the service over IPC. `ColorEditor.qml` (with `colors.js`) is the panel's Customize Text & Display section. `bin/matrix-screens` is the command line and draws the tiles.
 
 For the screensaver, the plugin starts the rain when Omarchy's idle service begins the screensaver, and runs a marker process that Omarchy's launcher sees as "already running". Activity ends the idle cycle and closes the rain.
 

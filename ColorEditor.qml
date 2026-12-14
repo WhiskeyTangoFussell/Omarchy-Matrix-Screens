@@ -4,17 +4,14 @@ import QtQuick
 import qs.Commons
 import qs.Ui
 import "colors.js" as Colors
-import "presets.js" as Presets
 import "settings.js" as Settings
 import "rain.js" as Rain
 
-// The bar panel's two collapsible sections: Customize Text & Display (the
-// Windows and macOS screen savers' settings: font, size, characters,
-// speed, density, trails, glyph changes, frame rate and effects) and Color
-// Theme (the rain's colors: the active Omarchy theme's own, or one of the
-// presets the Windows and macOS versions have). Every change is saved to
-// the plugin's settings.json at once and applies to every theme; the
-// panel's preview shows it straight away.
+// The bar panel's collapsible Customize Text & Display section: the
+// Windows and macOS screen savers' settings (font, size, characters,
+// speed, density, trails, glyph changes, frame rate and effects). Every
+// change is saved to the plugin's settings.json at once and applies to
+// every theme; the panel's preview shows it straight away.
 Column {
   id: root
 
@@ -27,19 +24,14 @@ Column {
   readonly property string bundledFont: "CaskaydiaCove Nerd Font Mono"
   property var monoFamilies: []
 
-  // The two collapsible sections; both start collapsed.
+  // Starts collapsed.
   property bool textOpen: false
-  property bool themeOpen: false
-  readonly property bool anyOpen: textOpen || themeOpen
-  // Keyboard cursor on a section header (set by the panel).
+  // Keyboard cursor on the section header (set by the panel).
   property bool textCursor: false
-  property bool themeCursor: false
-  signal headerHovered(int which)
+  signal headerHovered()
 
   readonly property var config: rain ? rain.config : Settings.resolve({}, null, null)
   readonly property color dim: Qt.darker(foreground, 1.4)
-  readonly property color line: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.35)
-  readonly property int swatch: 16
 
   spacing: Style.space(10)
 
@@ -48,11 +40,6 @@ Column {
   function set(key, value) {
     if (!rain) return
     rain.setSetting(key, value === Settings.DEFAULTS[key] ? undefined : value)
-  }
-
-  function setTheme(id) {
-    if (!rain) return
-    rain.setSetting("color_theme", id === Presets.OMARCHY ? undefined : id)
   }
 
   // Bundled font, Omarchy's font, then every installed monospace family.
@@ -204,7 +191,7 @@ Column {
     expanded: root.textOpen
     hasCursor: root.textCursor
     onToggled: root.textOpen = !root.textOpen
-    onHoveredHeader: root.headerHovered(0)
+    onHoveredHeader: root.headerHovered()
   }
 
   Column {
@@ -225,7 +212,11 @@ Column {
       placeholderText: "Search fonts..."
       foreground: root.foreground
       fontFamily: root.fontFamily
-      onChanged: function (v) { root.set("font_family", v) }
+      // Picking sets `value` directly; rebind it (likewise below).
+      onChanged: function (v) {
+        root.set("font_family", v)
+        value = Qt.binding(function () { return root.config.fontFamily })
+      }
     }
 
     SettingSlider { label: "SIZE"; key: "font_size"; minimum: 8; maximum: 48; step: 1; format: function (v) { return v.toFixed(0) + " px" } }
@@ -239,7 +230,10 @@ Column {
       options: Rain.GLYPH_STYLES.map(function (g) { return { value: g.id, label: g.label } })
       foreground: root.foreground
       fontFamily: root.fontFamily
-      onChanged: function (v) { root.set("glyph_style", v) }
+      onChanged: function (v) {
+        root.set("glyph_style", v)
+        value = Qt.binding(function () { return Rain.glyphStyle(root.config.glyphStyle) })
+      }
     }
 
     SettingSlider { label: "SPEED"; key: "speed"; minimum: 1; maximum: 10; step: 1; format: function (v) { return v.toFixed(0) } }
@@ -258,7 +252,10 @@ Column {
       options: Rain.FRAME_RATES.map(function (r) { return { value: String(r), label: r + " fps" } })
       foreground: root.foreground
       fontFamily: root.fontFamily
-      onChanged: function (v) { root.set("frame_rate", Number(v)) }
+      onChanged: function (v) {
+        root.set("frame_rate", Number(v))
+        value = Qt.binding(function () { return String(root.config.frameRate) })
+      }
     }
 
     Label { text: "EFFECTS" }
@@ -274,62 +271,5 @@ Column {
     }
   }
 
-  SectionHeader {
-    title: "Color Theme"
-    expanded: root.themeOpen
-    hasCursor: root.themeCursor
-    onToggled: root.themeOpen = !root.themeOpen
-    onHoveredHeader: root.headerHovered(1)
-  }
-
-  Column {
-    id: themeSection
-    width: parent.width
-    spacing: root.spacing
-    visible: root.themeOpen
-
-    Caption {
-      text: root.config.colorTheme === Presets.OMARCHY
-        ? "Colors follow the active Omarchy theme (" + (root.rain ? root.rain.themeName : "") + ")"
-        : "The same colors on every Omarchy theme"
-    }
-
-    SearchableDropdown {
-      id: themeDropdown
-      width: parent.width
-      showLabel: false
-      value: root.config.colorTheme
-      options: Presets.options()
-      placeholderText: "Search color themes..."
-      foreground: root.foreground
-      fontFamily: root.fontFamily
-      onChanged: function (v) { root.setTheme(v) }
-    }
-
-    // The theme's colors: the head, then every tail color.
-    Label { text: "COLORS" }
-    Flow {
-      width: parent.width
-      spacing: 3
-      Repeater {
-        model: {
-          var p = root.rain ? root.rain.palette || [] : []
-          var out = p.length > 0 ? [p[0]] : []
-          return out.concat(p.slice(8))
-        }
-        Rectangle {
-          required property string modelData
-          width: root.swatch
-          height: root.swatch
-          radius: Style.cornerRadius > 0 ? 3 : 0
-          color: modelData
-          border.width: 1
-          border.color: root.line
-        }
-      }
-    }
-  }
-
-  readonly property bool dropdownOpen: fontDropdown.popupOpen || themeDropdown.popupOpen
-    || glyphDropdown.popupOpen || rateDropdown.popupOpen
+  readonly property bool dropdownOpen: fontDropdown.popupOpen || glyphDropdown.popupOpen || rateDropdown.popupOpen
 }
