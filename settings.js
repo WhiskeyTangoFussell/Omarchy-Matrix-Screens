@@ -45,12 +45,8 @@ var DEFAULTS = {
   background: "tile",
   // Write a rain tile for the active theme into the background switcher.
   background_tile: true,
-  // Reselect the new theme's rain tile after a theme switch.
-  keep_on_theme_switch: true,
   // Start the rain as the screensaver when the computer goes idle.
   screensaver: false,
-  // Draw the rain behind the lock screen's password box.
-  lock_screen: false,
   // Close the screensaver when the mouse moves, not just on a key press.
   screensaver_dismiss_on_mouse: true
 }
@@ -276,9 +272,7 @@ function resolve(userSettings, themeRain, preset) {
     onBattery: oneOf(s.on_battery, ["slow", "pause", "ignore"], "slow"),
     background: oneOf(s.background, ["tile", "always", "off"], "tile"),
     backgroundTile: bool(s.background_tile, true),
-    keepOnThemeSwitch: bool(s.keep_on_theme_switch, true),
     screensaver: bool(s.screensaver, false),
-    lockScreen: bool(s.lock_screen, false),
     screensaverDismissOnMouse: bool(s.screensaver_dismiss_on_mouse, true),
     raw: s
   }

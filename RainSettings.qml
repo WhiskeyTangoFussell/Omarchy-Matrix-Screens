@@ -127,7 +127,6 @@ Item {
   readonly property var themeColors: theme.themeColors
 
   function reloadPalette() { theme.reloadThemeFiles() }
-  function previewFor(colorTheme) { return theme.previewFor(colorTheme) }
 
   // ------------------------------------------------------------- battery
 

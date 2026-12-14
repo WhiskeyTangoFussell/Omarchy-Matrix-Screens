@@ -1,7 +1,7 @@
 #!/bin/bash
 # matrix-screens: the command-line half of the Matrix Screens plugin.
 #
-# The background, screensaver and lock screen themselves run inside the
+# The background and screensaver themselves run inside the
 # Omarchy shell (Rain.qml, Service.qml); this script talks to them over IPC,
 # edits settings and draws the background-switcher tiles.
 set -euo pipefail
@@ -153,8 +153,8 @@ ipc() { omarchy-shell matrixscreens "$@" 2>/dev/null; }
 running() { [[ -n $(ipc status) ]] || die "Matrix Screens is not running (omarchy plugin enable $PLUGIN_ID)"; }
 
 feature_state() { ipc status | jq -r "if .$1 then \"on\" else \"off\" end"; }
-
-# <feature> on|off|toggle|status, where feature is background, screensaver
+# <feature> on|off|toggle|status, where feature is background or
+# screensaver. The plugin saves the choice in settings.json.
 # or lock. The plugin saves the choice in settings.json.
 cmd_feature() {
   local name=$1 field=$2 sub=${3:-status}
@@ -216,7 +216,6 @@ cmd_status() {
     "Colors:      \(.colorThemeLabel)",
     "Background:  \(if .backgroundOn then "on" else "off" end) (mode \(.backgroundMode)\(if .tileSelected then ", rain tile selected" else "" end))",
     "Screensaver: \(if .screensaver then "on" else "off" end)\(if .screensaver and .screensaverToggledOff then " (but Omarchy'"'"'s screensaver switch is off)" else "" end)",
-    "Lock screen: \(if .lockScreen then "on" else "off" end)",
     "Font:        \(.fontFamily) \(.fontPixelSize)px\(if .bundledFont != "" then " (bundled font loaded)" else "" end)",
     "Rain:        \(.glyphStyle) characters, speed \(.speed), density \(.density), trail length \(.trailLength), \(.frameRate) fps"' <<<"$json"
 }
@@ -228,7 +227,6 @@ Usage: matrix-screens <command>
   status [--json]                        what's on, and which color theme is in use
   background on|off|toggle|status        the rain as the desktop background
   screensaver on|off|toggle|status       the rain as the idle screensaver
-  lock on|off|toggle|status              the rain behind the lock screen
   screensaver launch                     start the screensaver now
   screensaver stop                       close it
   background-mode tile|always|off        when the background rain shows
@@ -245,7 +243,6 @@ color-theme) shift; cmd_color_theme "$@" ;;
 colors) running; ipc colors ;;
 background) shift; cmd_feature background backgroundOn "$@" ;;
 screensaver) shift; cmd_screensaver "$@" ;;
-lock) shift; cmd_feature lock lockScreen "$@" ;;
 background-mode)
   case ${2:-} in
   tile | always | off) set_setting background "\"$2\""; echo "background mode: $2" ;;

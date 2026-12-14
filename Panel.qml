@@ -6,14 +6,11 @@ import qs.Commons
 import qs.Ui
 
 // Bar entry for Matrix Screens: a matrix glyph and a panel with a live
-// preview, one switch each for the background, the screensaver and the lock
-// screen, and two collapsible sections: Customize Text & Display and
-// Color Theme. Left click opens the panel, right click starts the screensaver
-// now.
+// preview, one switch each for the background and the screensaver, and two
+// collapsible sections: Customize Text & Display and Color Theme. Left
+// click opens the panel, right click starts the screensaver now.
 //
-// The panel can't reach the service object: the manifest makes the service
-// a lock screen, and Omarchy keeps lock services out of reach of other
-// plugin code. So it keeps its own copy of the settings and theme colors
+// The panel keeps its own copy of the settings and theme colors
 // (RainSettings.qml, shared with the service through settings.json), and
 // asks the service for the rest over IPC (`omarchy-shell matrixscreens`).
 Panel {
@@ -86,24 +83,19 @@ Panel {
   }
 
   readonly property bool screensaverOn: !!rain.config.screensaver
-  readonly property bool lockOn: !!rain.config.lockScreen
-  readonly property bool anyOn: backgroundOn || screensaverOn || lockOn
+  readonly property bool anyOn: backgroundOn || screensaverOn
 
   readonly property color fg: bar ? bar.foreground : Color.foreground
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
   readonly property color dim: Qt.darker(fg, 1.4)
 
   // Keyboard cursor over the rows below.
-  readonly property var rows: ["background", "screensaver", "lock", "text", "theme"]
+  readonly property var rows: ["background", "screensaver", "text", "theme"]
   property int cursor: -1
-
-  // Either editor section is open: the preview shows the unsaved draft.
-  readonly property bool customizing: editor.anyOpen
 
   function activate(name) {
     if (name === "background") setBackgroundOn(!backgroundOn)
     else if (name === "screensaver") rain.setSetting("screensaver", !screensaverOn)
-    else if (name === "lock") rain.setSetting("lock_screen", !lockOn)
     else if (name === "text") editor.textOpen = !editor.textOpen
     else if (name === "theme") editor.themeOpen = !editor.themeOpen
   }
@@ -128,8 +120,6 @@ Panel {
     if (opened) {
       cursor = -1
     } else {
-      // Unsaved edits are dropped when the panel closes.
-      if (customizing) editor.revert()
       editor.textOpen = false
       editor.themeOpen = false
     }
@@ -219,14 +209,13 @@ Panel {
           width: parent.width
           spacing: Style.space(4)
 
-          // Live preview: the same rain the background, screensaver and lock
-          // screen draw, in the current colors. Click it to start the
-          // screensaver.
+          // Live preview: the same rain the background and the screensaver
+          // draw, as set now. Click it to start the screensaver.
           Rectangle {
             id: preview
             width: parent.width
             height: Math.round(width * 9 / 16)
-            color: root.customizing ? editor.previewColors.background : root.rain.backgroundColor
+            color: root.rain.backgroundColor
             radius: Style.cornerRadius
             clip: true
             border.width: 1
@@ -237,16 +226,9 @@ Panel {
               anchors.margins: 1
               active: root.opened
               sourceComponent: Component {
-                // While customizing, the unsaved draft's settings and colors.
                 RainView {
                   rain: root.rain
                   running: root.opened
-                  display: root.customizing ? editor.previewDisplay : root.rain.config
-                  scheme: root.customizing ? editor.previewColors.scheme : root.rain.scheme
-                  frameRate: root.customizing ? editor.previewDisplay.frameRate : root.rain.effectiveFrameRate
-                  fontFamily: root.customizing ? editor.previewFont : root.rain.fontFamily
-                  fontPixelSize: root.customizing ? editor.previewDisplay.fontSize : root.rain.fontPixelSize
-                  boldFont: root.customizing ? editor.previewDisplay.fontFamily.length > 0 : root.rain.config.fontFamily.length > 0
                 }
               }
             }
@@ -316,18 +298,6 @@ Panel {
           onHovered: function (isHovered) { if (isHovered) root.cursor = 1 }
         }
 
-        Toggle {
-          width: parent.width
-          label: "Lock Screen"
-          description: root.lockOn ? "Rain behind the password box" : "Blurred wallpaper, like Omarchy's"
-          checked: root.lockOn
-          hasCursor: root.cursor === 2
-          foreground: root.fg
-          fontFamily: root.fontFamily
-          onClicked: root.activate("lock")
-          onHovered: function (isHovered) { if (isHovered) root.cursor = 2 }
-        }
-
         PanelSeparator { foreground: root.fg }
 
         // ---------- Customize Text & Display, Color Theme ----------
@@ -336,9 +306,9 @@ Panel {
           id: editor
           width: parent.width
           rain: root.rain
-          textCursor: root.cursor === 3
-          themeCursor: root.cursor === 4
-          onHeaderHovered: function (which) { root.cursor = 3 + which }
+          textCursor: root.cursor === 2
+          themeCursor: root.cursor === 3
+          onHeaderHovered: function (which) { root.cursor = 2 + which }
           scrollTarget: scrollArea.contentItem
           foreground: root.fg
           fontFamily: root.fontFamily

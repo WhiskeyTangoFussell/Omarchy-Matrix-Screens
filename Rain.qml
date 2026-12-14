@@ -7,16 +7,15 @@ import qs.Commons
 import "settings.js" as Settings
 import "presets.js" as Presets
 
-// The rain half of Matrix Screens: the desktop background, the screensaver,
-// and what the lock screen (Service.qml) needs to draw it too. Each of the
-// three switches on and off on its own.
+// Matrix Screens: the desktop background and the screensaver. Each switches
+// on and off on its own.
 //
 // Background: a RainView on the Wayland `Bottom` layer of every monitor,
 // above Omarchy's wallpaper and below every window. It shows while a rain
 // tile (matrix-screens.png, or an older omatrix.png) is the selected
 // background, so the background switcher turns it on and off. The plugin
-// writes the active theme's tile itself, and after a theme switch reselects
-// the new theme's tile if the rain was on.
+// writes the active theme's tile itself, and after a theme switch puts the
+// Background switch back the way it was (background_on in settings.json).
 //
 // Screensaver: a RainView on the `Overlay` layer of every monitor. With
 // `screensaver` on, it starts when Omarchy's idle service starts the
@@ -114,8 +113,12 @@ Item {
 
   property string backgroundPath: ""
   readonly property bool tileSelected: isTile(backgroundPath)
-  // The rain was on when things last settled; carried across theme switches.
+  // The Background switch. Saved in settings.json (background_on) so it
+  // survives theme switches and restarts; until it's first saved, whether
+  // the rain tile was selected when the plugin started.
   property bool rainWanted: false
+  readonly property var savedBackgroundOn: Settings.lookup(root.userSettings, "background_on")
+  readonly property bool backgroundWanted: savedBackgroundOn !== undefined ? !!savedBackgroundOn : rainWanted
   property string settledTheme: ""
   // The background to go back to when the rain is switched off.
   property string lastOtherBackground: ""
@@ -142,18 +145,23 @@ Item {
   // On: select the theme's rain tile (drawing it first if need be). Off:
   // go back to the last other background, or the theme's first one.
   function setBackgroundOn(on) {
+    root.rainWanted = on
+    if (savedBackgroundOn !== on) setSetting("background_on", on)
     if (on) {
       if (config.background === "off") setSetting("background", "tile")
       if (!tileSelected) runTile(true)
     } else {
       if (config.background === "always") setSetting("background", "tile")
-      if (tileSelected) {
-        var back = root.lastOtherBackground
-        Quickshell.execDetached(["bash", "-c",
-          "b=$1; [[ -f $b ]] || b=$(ls \"$HOME\"/.local/state/omarchy/current/theme/backgrounds/* 2>/dev/null | head -1); "
-          + "[[ -n $b ]] && omarchy-theme-bg-set \"$b\"", "matrix-screens", back])
-      }
+      if (tileSelected) selectOtherBackground(root.lastOtherBackground)
     }
+  }
+
+  // Selects `back`, or when it's gone (or "") the active theme's first
+  // stock background.
+  function selectOtherBackground(back) {
+    Quickshell.execDetached(["bash", "-c",
+      "b=$1; [[ -f $b ]] || b=$(ls \"$HOME\"/.local/state/omarchy/current/theme/backgrounds/* 2>/dev/null | head -1); "
+      + "[[ -n $b ]] && omarchy-theme-bg-set \"$b\"", "matrix-screens", back])
   }
 
   // omarchy theme set rewrites several files in current/ in a burst (theme,
@@ -174,14 +182,16 @@ Item {
 
   Process {
     id: readlinkProc
-    // "<1 if the file exists, else 0> <path>"
-    command: ["bash", "-c", "p=$(readlink -f \"$1\"); [[ -e $p ]] && echo \"1 $p\" || echo \"0 $p\"",
-      "matrix-screens", root.stateDir + "/background"]
+    // "<1 if the file exists, else 0> <path>", then the theme's name, read
+    // together so a theme switch is never mistaken for picking a background.
+    command: ["bash", "-c", "p=$(readlink -f \"$1\"); [[ -e $p ]] && echo \"1 $p\" || echo \"0 $p\"; cat \"$2\" 2>/dev/null",
+      "matrix-screens", root.stateDir + "/background", root.stateDir + "/theme.name"]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
-        var line = text.trim()
-        root.settle(line.substring(2), line.charAt(0) === "1")
+        var lines = text.split("\n")
+        var line = lines[0].trim()
+        root.settle(line.substring(2), line.charAt(0) === "1", String(lines[1] || "").trim())
       }
     }
   }
@@ -195,36 +205,86 @@ Item {
     onTriggered: if (!readlinkProc.running) readlinkProc.running = true
   }
 
-  function settle(path, exists) {
-    var themeChanged = root.settledTheme !== "" && theme.themeName !== root.settledTheme
+  // A theme switch changes the theme's name first and its background a few
+  // seconds later (Omarchy restores the background last used with that
+  // theme), so everything that settles this long after a theme change is
+  // part of the switch.
+  readonly property int themeSwitchMs: 15000
+  property real themeSwitchUntil: 0
+
+  function settle(path, exists, themeNow) {
+    var first = root.settledTheme === ""
+    var themeChanged = !first && themeNow !== "" && themeNow !== root.settledTheme
+    var now = Date.now()
+    if (themeChanged) root.themeSwitchUntil = now + root.themeSwitchMs
+    var switching = now < root.themeSwitchUntil
     var tile = isTile(path)
+    var tileMode = config.background === "tile"
     // A selected rain tile that has since been deleted (Omarchy restores a
     // theme's last background even when the file is gone): draw a new one.
-    var missingTile = tile && exists === false && config.background === "tile"
-    var keepOn = missingTile
-      || (!tile && themeChanged && root.rainWanted && config.keepOnThemeSwitch && config.background === "tile")
+    var missingTile = tile && exists === false && tileMode
+    // During a theme switch, keep the Background switch the way it was:
+    // put the rain tile back, or take it away.
+    var restoreOn = missingTile || (tileMode && switching && root.backgroundWanted && !tile)
+    var restoreOff = tileMode && switching && !root.backgroundWanted && tile
 
     // Set the hold before the new path, so the rain never reads as off for
     // even one binding pass (that would hide it and restart it empty).
-    if (keepOn) {
+    if (restoreOn || (switching && root.backgroundWanted)) {
       root.holdingRain = true
       holdTimeout.restart()
     }
     root.backgroundPath = path
-    root.settledTheme = theme.themeName
+    if (themeNow !== "") root.settledTheme = themeNow
 
-    if (keepOn) {
-      // Theme switches select the theme's first stock background; put the
-      // rain back. The tile is written first if the theme has none yet.
+    if (restoreOn) {
+      // The tile is written first if the theme has none yet.
       runTile(true)
       return
     }
-    root.rainWanted = tile
+    if (restoreOff) {
+      selectOtherBackground("")
+      return
+    }
+    if (!switching) {
+      // Anything else is the user picking a background (the switcher, the
+      // panel or the command line): that is the Background switch now,
+      // saved from the first change on (starting up only reads it).
+      root.rainWanted = tile
+      var known = root.savedBackgroundOn !== undefined
+      if (tileMode && (known ? !!root.savedBackgroundOn !== tile : !first)) setSetting("background_on", tile)
+    }
     if (!tile && path) root.lastOtherBackground = path
     // The tile shows now (or the rain is meant to be off): stop holding.
-    root.holdingRain = false
-    holdTimeout.stop()
+    if (tile || !root.backgroundWanted) {
+      root.holdingRain = false
+      holdTimeout.stop()
+    }
     tileTimer.restart()
+  }
+
+  // --------------------------------------------------- the session lock
+
+  // Earlier versions were the lock screen, which switched Omarchy's own
+  // lock off. If no lock answers once the shell has settled, switch
+  // Omarchy's back on so the session is never left without one. Another
+  // lock plugin answers too, and is left alone.
+  Timer {
+    interval: 20000
+    running: true
+    onTriggered: lockCheck.running = true
+  }
+
+  Process {
+    id: lockCheck
+    command: ["bash", "-c",
+      "omarchy-shell lock status >/dev/null 2>&1 && exit 0; "
+      + "sleep 10; omarchy-shell lock status >/dev/null 2>&1 && exit 0; "
+      + "omarchy plugin enable omarchy.lock >/dev/null && echo enabled"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: if (text.trim() === "enabled") console.warn("matrix-screens: no lock screen was enabled; switched Omarchy's lock back on")
+    }
   }
 
   // ---------------------------------------------------------------- tiles
@@ -273,7 +333,7 @@ Item {
 
   // --------------------------------------------------------- pause logic
 
-  // Set by Service.qml, which is the lock.
+  // Set by Service.qml: Omarchy's session lock is up.
   property bool lockedNow: false
   readonly property bool locked: config.pauseWhenLocked && lockedNow
   readonly property bool onBattery: settings.onBattery
@@ -282,8 +342,6 @@ Item {
 
   readonly property bool active: runtimeEnabled && backgroundOn && !batteryPaused && !locked && !screensaverShowing
 
-  // The lock screen draws the rain while this is true.
-  readonly property bool lockRainVisible: config.lockScreen && runtimeEnabled && !batteryPaused
 
   // ----------------------------------------------------------- screensaver
 
@@ -480,12 +538,11 @@ Item {
   //
   //   omarchy-shell matrixscreens status | pause | resume | toggle | wake | tile
   //   omarchy-shell matrixscreens screensaver | stopScreensaver
-  //   omarchy-shell matrixscreens set <background|screensaver|lock> <on|off>
+  //   omarchy-shell matrixscreens set <background|screensaver> <on|off>
 
   function setFeature(name, on) {
     if (name === "background") setBackgroundOn(on)
     else if (name === "screensaver") setSetting("screensaver", on)
-    else if (name === "lock" || name === "lockscreen" || name === "lock_screen") setSetting("lock_screen", on)
     else return false
     return true
   }
@@ -504,8 +561,6 @@ Item {
         screensaver: root.config.screensaver,
         screensaverShowing: root.screensaverShowing,
         screensaverToggledOff: root.screensaverToggledOff,
-        lockScreen: root.config.lockScreen,
-        lockRainVisible: root.lockRainVisible,
         theme: theme.themeName,
         paletteSource: theme.paletteSource,
         colorTheme: theme.colorTheme,

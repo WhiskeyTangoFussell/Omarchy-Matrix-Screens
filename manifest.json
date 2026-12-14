@@ -5,7 +5,7 @@
   "version": "0.3.2",
   "author": "Fussell",
   "license": "GPL-3.0-or-later",
-  "description": "Matrix digital rain as your desktop background, screensaver and lock screen, in your theme's colors or one of 22 color themes. A bar icon switches each one on or off. The Caskaydia Cove font bundled. Replaces Omarchy's lock screen while enabled.",
+  "description": "Matrix digital rain as your desktop background and screensaver, in your theme's colors or one of 22 color themes, with the Windows and macOS Matrix screen savers' settings. A bar icon switches each one on or off. The Caskaydia Cove font bundled.",
   "kinds": [
     "service",
     "bar-widget"
@@ -17,12 +17,9 @@
   },
   "barWidget": {
     "displayName": "Matrix Screens",
-    "description": "Switch the matrix rain background, screensaver and lock screen on or off",
+    "description": "Switch the matrix rain background and screensaver on or off",
     "category": "Appearance",
     "allowMultiple": false,
     "defaultSection": "right"
-  },
-  "omarchy": {
-    "clonedFrom": "omarchy.lock"
   }
 }

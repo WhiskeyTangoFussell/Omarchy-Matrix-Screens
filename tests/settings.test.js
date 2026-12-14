@@ -172,7 +172,6 @@ test("plugin entry is found in plugins[] or in the bar layout, and settings are 
   assert.deepEqual(plain(config.bar.layout.right[1]), { id, lock_screen: false })
   assert.equal(S.pluginEntry(config, id).lock_screen, false)
   assert.equal(S.setPluginSetting({ plugins: [] }, id, "x", 1), false)
-  assert.equal(S.resolve({}, null, null).lockScreen, false)   // off until switched on
   assert.equal(S.resolve({}, null, null).screensaver, false)
 })
 

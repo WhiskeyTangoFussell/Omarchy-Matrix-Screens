@@ -46,19 +46,6 @@ Item {
   // What the renderer colors with (rain.js colorTable's input).
   readonly property var scheme: Settings.scheme(config, palette, preset)
 
-  // What the rain would draw with another color theme (the panel's preview
-  // of an unsaved choice).
-  function previewFor(colorTheme) {
-    var p = Presets.find(colorTheme)
-    var c = Settings.resolve(userSettings, themeRain, p)
-    var pal = Settings.palette(c, themeColors, fallbacks)
-    return {
-      palette: pal,
-      scheme: Settings.scheme(c, pal, p),
-      background: String(Settings.backgroundColor(c, themeColors, fallbacks))
-    }
-  }
-
   function reloadThemeFiles() {
     colorsFile.reload()
   }
