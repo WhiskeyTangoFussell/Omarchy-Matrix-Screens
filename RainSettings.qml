@@ -112,7 +112,8 @@ Item {
   }
 
   readonly property var themeSource: theme
-  readonly property var config: theme.config
+  // Glow follows the power source (Settings.withPower).
+  readonly property var config: Settings.withPower(theme.config, onBattery)
   readonly property string themeName: theme.themeName
   readonly property string paletteSource: theme.paletteSource
   readonly property string colorTheme: theme.colorTheme

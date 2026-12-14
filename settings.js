@@ -31,7 +31,6 @@ var DEFAULTS = {
   gliding_motion: true,
   bright_heads: true,
   fade_trails: true,
-  glow: true,
   blend_colors: true,
 
   opacity: 1.0,
@@ -54,7 +53,7 @@ var DEFAULTS = {
 
 // The text and display settings the panel edits (and resets).
 var DISPLAY_KEYS = ["font_family", "font_size", "glyph_style", "speed", "variance", "density",
-  "frame_rate", "gliding_motion", "bright_heads", "fade_trails", "glow", "blend_colors"]
+  "frame_rate", "gliding_motion", "bright_heads", "fade_trails", "blend_colors"]
 
 var SPEED_RANGE = [1, 4]
 
@@ -280,7 +279,8 @@ function resolve(userSettings, themeRain, preset) {
     glidingMotion: bool(s.gliding_motion, true),
     brightHeads: bool(s.bright_heads, true),
     fadeTrails: bool(s.fade_trails, true),
-    glow: bool(s.glow, true),
+    // Not a setting: on when plugged in, off on battery (withPower).
+    glow: true,
     blendColors: bool(s.blend_colors, true),
     color: s.color,
     tailColors: tailColors(s.tail_colors),
@@ -297,6 +297,15 @@ function resolve(userSettings, themeRain, preset) {
     screensaverDismissOnMouse: bool(s.screensaver_dismiss_on_mouse, true),
     raw: s
   }
+}
+
+// The resolved settings for the power source: the head glow is on when
+// plugged in and off on battery, to save power.
+function withPower(config, onBattery) {
+  var out = {}
+  for (var k in config) out[k] = config[k]
+  out.glow = !onBattery
+  return out
 }
 
 // The frame rate to run at: on battery, "slow" caps it at 30.

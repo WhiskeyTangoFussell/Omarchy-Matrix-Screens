@@ -9,7 +9,7 @@ Matrix digital rain as your desktop background and screensaver, in your theme's 
 - **Background and screensaver**, each switched on or off on its own. Both draw the same rain with the same font, size, speed and colors.
 - **Every theme works.** With the *Omarchy Theme* color theme the rain takes the active theme's own colors, and follows you when you switch themes.
 - **22 color themes** from the Windows and macOS versions of the Matrix screen saver: Tokyo Night (Neon), two Rainbow Spectrums, Thinkpad, Midnight, Blackout, an animated Rainbow and fifteen single colors.
-- **The Windows and macOS screen savers' rain:** the same engine, settings and defaults: font, size, characters (Classic, Hexadecimal, Binary, Unicode and four Katakana sets), speed, density, variance (speed, length, trail length and glyph changes together), frame rate, and gliding motion, bright white heads, fading trails, glow and color blending.
+- **The Windows and macOS screen savers' rain:** the same engine, settings and defaults: font, size, characters (Classic, Hexadecimal, Binary, Unicode and four Katakana sets), speed, density, variance (speed, length, trail length and glyph changes together), frame rate, and gliding motion, bright white heads, fading trails, color blending, and a glow around the heads while plugged in.
 - **Customize from the bar:** every appearance setting and the color theme, with a live preview.
 - **Bundled font:** Caskaydia Cove Nerd Font Mono, so the rain looks the same whatever fonts you have installed.
 - **Light on power:** the background rain stops behind fullscreen windows, under the lock and the screensaver, and while another wallpaper is selected.
@@ -70,7 +70,6 @@ Under the preview is the color theme dropdown; below the switches is the collaps
   | Gliding Motion | on | the light glides over fixed characters; off moves in whole rows like cmatrix |
   | Bright White Heads | on | the leading glyph in the head color |
   | Fade Trails | on | trails dim toward black |
-  | Glow | on | a soft halo around each head |
   | Blend Colors Along Streams | on | multi-color themes sweep through their colors along each stream instead of one color per stream |
 - **Color theme**: pick the rain's colors from the dropdown under the preview. Saved in `settings.json` and used for **every theme**. *Omarchy Theme* is the default.
 
@@ -112,7 +111,7 @@ Settings live in the plugin's own file, `~/.config/omarchy/matrix-screens/settin
 | `speed`, `variance` | `4`, `"medium"` | 1–4; `low`, `medium`, `high` |
 | `density` | `4` | `2`, `3`, `4` or `5` (shown as 1–4); other values round to one |
 | `frame_rate` | `30` | `30`, `60`, `120` or `144` |
-| `gliding_motion`, `bright_heads`, `fade_trails`, `glow`, `blend_colors` | `true` | the effects |
+| `gliding_motion`, `bright_heads`, `fade_trails`, `blend_colors` | `true` | the effects (the head glow isn't a setting: it's on when plugged in, off on battery) |
 | `on_battery` | `"slow"` | `"slow"` caps the frame rate at 30, `"pause"` stops, `"ignore"` |
 | `background_tile` | `true` | draw rain tiles |
 | `screensaver_dismiss_on_mouse` | `true` | close the screensaver on mouse movement |

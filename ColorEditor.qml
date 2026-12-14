@@ -343,7 +343,6 @@ Column {
     SettingSwitch { label: "Gliding Motion"; key: "gliding_motion" }
     SettingSwitch { label: "Bright White Heads"; key: "bright_heads" }
     SettingSwitch { label: "Fade Trails"; key: "fade_trails" }
-    SettingSwitch { label: "Glow"; key: "glow" }
     SettingSwitch {
       label: "Blend Colors Along Streams"
       key: "blend_colors"

@@ -25,10 +25,10 @@ const osakaJade = {
 const shellFallbacks = { foreground: "#ffffff", background: "#000000", accent: "#00ff00", urgent: "#ff0000" }
 
 test("settings.json beats the defaults, in either key style (the other versions' names work)", () => {
-  const merged = S.merge({ fontSize: 20, glyph_style: "katakana", glow: false }, null, null)
+  const merged = S.merge({ fontSize: 20, glyph_style: "katakana", glidingMotion: false }, null, null)
   assert.equal(merged.font_size, 20)
   assert.equal(merged.glyph_style, "katakana")
-  assert.equal(merged.glow, false)
+  assert.equal(merged.gliding_motion, false)
   assert.equal(merged.on_battery, "slow")
   assert.equal(merged.color_theme, "omarchy")
 })
@@ -49,7 +49,7 @@ test("appearance defaults", () => {
   assert.equal(r.mutationRate, 5)        // Medium
   assert.deepEqual([3, 7], ["low", "high"].map(v => S.resolve({ variance: v }, null, null).mutationRate))
   assert.equal(r.frameRate, 30)
-  for (const k of ["glidingMotion", "brightHeads", "fadeTrails", "glow", "blendColors"]) assert.equal(r[k], true, k)
+  for (const k of ["glidingMotion", "brightHeads", "fadeTrails", "blendColors"]) assert.equal(r[k], true, k)
 })
 
 test("resolve types and clamps every knob", () => {
@@ -73,6 +73,14 @@ test("resolve types and clamps every knob", () => {
   assert.equal(r.mutationRate, 5)     // mutation_rate isn't a setting any more
   assert.equal(r.glidingMotion, false)
   assert.equal(S.resolve({ pause_when_covered: "false" }, null, null).pauseWhenCovered, false)
+})
+
+test("glow follows the power source, whatever settings.json says", () => {
+  const r = S.resolve({ glow: false }, null, null)
+  assert.equal(S.withPower(r, false).glow, true)
+  assert.equal(S.withPower(r, true).glow, false)
+  assert.equal(S.withPower(r, true).speed, r.speed)
+  assert.equal(r.glow, true)            // untouched
 })
 
 test("on battery, slow caps the frame rate at 30", () => {
