@@ -8,8 +8,8 @@ import "presets.js" as Presets
 
 // Bar entry for Matrix Screens: a matrix glyph and a panel with a live
 // preview, the color theme dropdown under it, one switch each for the
-// background and the screensaver, and the collapsible Customize Text &
-// Display section. Left click opens the panel, right click starts the
+// background and the screensaver, and the collapsible Appearance Settings
+// section. Left click opens the panel, right click starts the
 // screensaver now.
 //
 // The panel keeps its own copy of the settings and theme colors
@@ -329,7 +329,7 @@ Panel {
 
         PanelSeparator { foreground: root.fg }
 
-        // ---------- Customize Text & Display (collapsed by default) ----------
+        // ---------- Appearance Settings (collapsed by default) ----------
         ColorEditor {
           id: editor
           width: parent.width

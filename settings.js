@@ -20,11 +20,13 @@ var DEFAULTS = {
   font_family: "CaskaydiaCove Nerd Font Mono",
   font_size: 16,
   glyph_style: "classic",
+  // 1-4.
   speed: 4,
-  speed_spread: 150,
+  // How much streams differ in speed and length: "low", "medium", "high"
+  // (VARIANCES).
+  variance: "medium",
   density: 4.5,
   trail_length: 5,
-  length_variance: 50,
   mutation_rate: 3,
   frame_rate: 30,
   gliding_motion: true,
@@ -52,8 +54,21 @@ var DEFAULTS = {
 }
 
 // The text and display settings the panel edits (and resets).
-var DISPLAY_KEYS = ["font_family", "font_size", "glyph_style", "speed", "speed_spread", "density", "trail_length",
-  "length_variance", "mutation_rate", "frame_rate", "gliding_motion", "bright_heads", "fade_trails", "glow", "blend_colors"]
+var DISPLAY_KEYS = ["font_family", "font_size", "glyph_style", "speed", "variance", "density", "trail_length",
+  "mutation_rate", "frame_rate", "gliding_motion", "bright_heads", "fade_trails", "glow", "blend_colors"]
+
+var SPEED_RANGE = [1, 4]
+
+// The Variance setting: speed spread (how much faster than the base speed a
+// stream may fall, %) and length variance (± % of the mean trail length).
+// Medium is the Windows and macOS versions' maximums; Low takes both away,
+// High doubles them.
+var VARIANCE_LEVELS = ["low", "medium", "high"]
+var VARIANCES = {
+  low: { speedSpread: 0, lengthVariance: 0 },
+  medium: { speedSpread: 300, lengthVariance: 100 },
+  high: { speedSpread: 600, lengthVariance: 200 }
+}
 
 var FRAME_RATES = [30, 60, 120, 144]
 
@@ -244,16 +259,18 @@ function tailGroups(groups) {
 function resolve(userSettings, themeRain, preset) {
   var s = merge(userSettings, themeRain, preset)
   var rate = Math.round(number(s.frame_rate, DEFAULTS.frame_rate, 1, 1000))
+  var variance = oneOf(s.variance, VARIANCE_LEVELS, DEFAULTS.variance)
   return {
     colorTheme: preset ? preset.id : "omarchy",
     fontFamily: String(s.font_family === undefined || s.font_family === null ? "" : s.font_family).trim(),
     fontSize: Math.round(number(s.font_size, DEFAULTS.font_size, 8, 48)),
     glyphStyle: String(s.glyph_style || DEFAULTS.glyph_style),
-    speed: number(s.speed, DEFAULTS.speed, 1, 10),
-    speedSpread: number(s.speed_spread, DEFAULTS.speed_spread, 0, 300),
+    speed: Math.round(number(s.speed, DEFAULTS.speed, SPEED_RANGE[0], SPEED_RANGE[1])),
+    variance: variance,
+    speedSpread: VARIANCES[variance].speedSpread,
     density: number(s.density, DEFAULTS.density, 1, 10),
     trailLength: number(s.trail_length, DEFAULTS.trail_length, 1, 10),
-    lengthVariance: number(s.length_variance, DEFAULTS.length_variance, 0, 100),
+    lengthVariance: VARIANCES[variance].lengthVariance,
     mutationRate: number(s.mutation_rate, DEFAULTS.mutation_rate, 0, 10),
     frameRate: FRAME_RATES.indexOf(rate) !== -1 ? rate : DEFAULTS.frame_rate,
     glidingMotion: bool(s.gliding_motion, true),

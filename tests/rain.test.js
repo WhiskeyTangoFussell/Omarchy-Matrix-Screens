@@ -39,6 +39,8 @@ test("slider mappings match MatrixSettings", () => {
   near(R.meanTrailFraction({ trailLength: 10 }), 0.68)
   assert.deepEqual(plain(R.lengthFactorRange({ lengthVariance: 50 })), [0.5, 1.5])
   assert.deepEqual(plain(R.lengthFactorRange({ lengthVariance: 100 })), [0.15, 2])
+  assert.deepEqual(plain(R.lengthFactorRange({ lengthVariance: 200 })), [0.15, 3])   // High variance
+  assert.deepEqual(plain(R.speedFactorRange({ speedSpread: 600 })), [1, 7])
   assert.deepEqual(plain(R.speedFactorRange({ speedSpread: 150 })), [1, 2.5])
   near(R.mutationsPerCellPerSecond({ mutationRate: 3 }), 0.15)
   assert.deepEqual(plain(R.FRAME_RATES), [30, 60, 120, 144])
@@ -89,11 +91,14 @@ test("prewarm leaves a full screen; density sets how full", () => {
 })
 
 test("speed variance: base speed is the floor", () => {
-  const sim = R.create(80, 40, 94, S.resolve({ speed_spread: 100 }, null, null), seeded(3))
+  const sim = R.create(80, 40, 94, S.resolve({ variance: "high" }, null, null), seeded(3))
   R.prewarm(sim)
   const speeds = sim.lanes.flat().map(s => s.speed)
   assert.ok(speeds.length > 20)
-  for (const v of speeds) assert.ok(v >= 1 && v <= 2)
+  for (const v of speeds) assert.ok(v >= 1 && v <= 7)
+  const steady = R.create(80, 40, 94, S.resolve({ variance: "low" }, null, null), seeded(3))
+  R.prewarm(steady)
+  for (const st of steady.lanes.flat()) assert.equal(st.speed, 1)
 })
 
 test("columns are reported when a stream starts or ends, not while streams move", () => {

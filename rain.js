@@ -13,8 +13,10 @@
 var FONT_SIZE_RANGE = [8, 48]
 var LEVEL_RANGE = [1, 10]
 var MUTATION_RANGE = [0, 10]
-var VARIANCE_RANGE = [0, 100]
-var SPREAD_RANGE = [0, 300]
+// Length variance and speed spread go to twice the other versions' maximums
+// (the High variance, settings.js VARIANCES).
+var VARIANCE_RANGE = [0, 200]
+var SPREAD_RANGE = [0, 600]
 var FRAME_RATES = [30, 60, 120, 144]
 
 function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)) }

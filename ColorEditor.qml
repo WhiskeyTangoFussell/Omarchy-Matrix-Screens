@@ -7,9 +7,9 @@ import "colors.js" as Colors
 import "settings.js" as Settings
 import "rain.js" as Rain
 
-// The bar panel's collapsible Customize Text & Display section: the
-// Windows and macOS screen savers' settings (font, size, characters,
-// speed, density, trails, glyph changes, frame rate and effects). Every
+// The bar panel's collapsible Appearance Settings section: font, size,
+// characters, speed, variance, density, trails, glyph changes, frame rate
+// and effects, from the Windows and macOS screen savers' settings. Every
 // change is saved to the plugin's settings.json at once and applies to
 // every theme; the panel's preview shows it straight away.
 Column {
@@ -68,20 +68,27 @@ Column {
   }
 
   // A labeled slider for one setting. The label follows the knob while
-  // dragging; the setting is saved when it's let go.
+  // dragging; the setting is saved when it's let go. With `choices`, the
+  // slider picks one of them by position, with a tick mark for each.
   component SettingSlider: Column {
     id: ss
     property string label: ""
     property string key: ""
     property real minimum: 0
-    property real maximum: 1
+    property real maximum: choices ? choices.length - 1 : 1
     property real step: 1
-    // Formats a value for the label.
+    property var choices: null
+    property int tickCount: choices ? choices.length : 0
+    // Formats a value (a position, with choices) for the label.
     property var format: function (v) { return String(v) }
-    readonly property real saved: Number(root.config[Settings.camel(key)])
+    // A label under each tick mark, when given.
+    property var tickLabels: []
+    readonly property var current: root.config[Settings.camel(key)]
+    readonly property real saved: choices ? Math.max(0, choices.indexOf(current)) : Number(current)
     width: parent ? parent.width : 0
     spacing: root.spacing
-    Label { text: ss.label + "  " + ss.format(slider.dragging ? Colors.snap(slider.liveValue, ss.step) : ss.saved) }
+    // With tick labels the value shows there instead.
+    Label { text: ss.label + (ss.tickLabels.length > 1 ? "" : "  " + ss.format(slider.dragging ? Colors.snap(slider.liveValue, ss.step) : ss.saved)) }
     NoWheelSlider {
       id: slider
       scrollTarget: root.scrollTarget
@@ -90,11 +97,39 @@ Column {
       maximum: ss.maximum
       step: ss.step
       integer: ss.step >= 1
+      tickCount: ss.tickCount
       value: ss.saved
       trackColor: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.2)
       fillColor: root.foreground
       knobColor: root.foreground
-      onReleased: function (v) { root.set(ss.key, Colors.snap(v, ss.step)) }
+      onReleased: function (v) {
+        var snapped = Colors.snap(v, ss.step)
+        root.set(ss.key, ss.choices ? ss.choices[Math.round(snapped)] : snapped)
+      }
+    }
+    Item {
+      width: parent.width
+      height: ss.tickLabels.length > 0 ? tickLabelMetrics.height : 0
+      visible: ss.tickLabels.length > 1
+      Text { id: tickLabelMetrics; visible: false; text: "0"; font.family: root.fontFamily; font.pixelSize: Style.font.caption }
+      Repeater {
+        model: ss.tickLabels
+        Text {
+          required property string modelData
+          required property int index
+          readonly property real center: slider.trackX(index / (ss.tickLabels.length - 1))
+          // The end labels line up with the track's ends instead of
+          // hanging past them.
+          x: index === 0 ? Math.max(0, center - implicitWidth / 2)
+            : index === ss.tickLabels.length - 1 ? Math.min(parent.width - implicitWidth, center - implicitWidth / 2)
+            : center - implicitWidth / 2
+          text: modelData
+          color: Math.round(slider.dragging ? slider.liveValue - ss.minimum : ss.saved - ss.minimum) === index ? root.foreground : root.dim
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.caption
+          textFormat: Text.PlainText
+        }
+      }
     }
   }
 
@@ -187,7 +222,7 @@ Column {
   }
 
   SectionHeader {
-    title: "Customize Text & Display"
+    title: "Appearance Settings"
     expanded: root.textOpen
     hasCursor: root.textCursor
     onToggled: root.textOpen = !root.textOpen
@@ -200,7 +235,7 @@ Column {
     spacing: root.spacing
     visible: root.textOpen
 
-    Caption { text: "The same settings as the Windows and macOS screen savers, for every theme" }
+    Caption { text: "Used for every theme" }
 
     Label { text: "FONT" }
     SearchableDropdown {
@@ -236,11 +271,20 @@ Column {
       }
     }
 
-    SettingSlider { label: "SPEED"; key: "speed"; minimum: 1; maximum: 10; step: 1; format: function (v) { return v.toFixed(0) } }
-    SettingSlider { label: "SPEED VARIANCE"; key: "speed_spread"; minimum: 0; maximum: 300; step: 25; format: function (v) { return "+" + v.toFixed(0) + "%" } }
+    SettingSlider {
+      label: "SPEED"; key: "speed"; minimum: Settings.SPEED_RANGE[0]; maximum: Settings.SPEED_RANGE[1]; step: 1
+      tickCount: maximum - minimum + 1
+      tickLabels: ["1", "2", "3", "4"]
+      format: function (v) { return v.toFixed(0) }
+    }
+    // Speed and length variance together (settings.js VARIANCES).
+    SettingSlider {
+      label: "VARIANCE"; key: "variance"; choices: Settings.VARIANCE_LEVELS
+      tickLabels: ["Low", "Medium", "High"]
+      format: function (v) { return tickLabels[Math.round(v)] }
+    }
     SettingSlider { label: "DENSITY"; key: "density"; minimum: 1; maximum: 10; step: 0.5; format: function (v) { return v.toFixed(1) } }
     SettingSlider { label: "TRAIL LENGTH"; key: "trail_length"; minimum: 1; maximum: 10; step: 1; format: function (v) { return v.toFixed(0) } }
-    SettingSlider { label: "LENGTH VARIANCE"; key: "length_variance"; minimum: 0; maximum: 100; step: 10; format: function (v) { return "±" + v.toFixed(0) + "%" } }
     SettingSlider { label: "GLYPH CHANGES"; key: "mutation_rate"; minimum: 0; maximum: 10; step: 1; format: function (v) { return v.toFixed(0) } }
 
     Label { text: "FRAME RATE" }

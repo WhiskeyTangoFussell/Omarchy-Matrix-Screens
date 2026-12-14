@@ -25,24 +25,25 @@ const osakaJade = {
 const shellFallbacks = { foreground: "#ffffff", background: "#000000", accent: "#00ff00", urgent: "#ff0000" }
 
 test("settings.json beats the defaults, in either key style (the other versions' names work)", () => {
-  const merged = S.merge({ speedSpread: 75, glyph_style: "katakana", glow: false }, null, null)
-  assert.equal(merged.speed_spread, 75)
+  const merged = S.merge({ trailLength: 7, glyph_style: "katakana", glow: false }, null, null)
+  assert.equal(merged.trail_length, 7)
   assert.equal(merged.glyph_style, "katakana")
   assert.equal(merged.glow, false)
   assert.equal(merged.on_battery, "slow")
   assert.equal(merged.color_theme, "omarchy")
 })
 
-test("text and display defaults are the Windows and macOS versions'", () => {
+test("appearance defaults", () => {
   const r = S.resolve({}, null, null)
   assert.equal(r.fontFamily, "CaskaydiaCove Nerd Font Mono")
   assert.equal(r.fontSize, 16)
   assert.equal(r.glyphStyle, "classic")
   assert.equal(r.speed, 4)
-  assert.equal(r.speedSpread, 150)
+  assert.equal(r.variance, "medium")
+  assert.equal(r.speedSpread, 300)       // the other versions' maximums
   assert.equal(r.density, 4.5)
   assert.equal(r.trailLength, 5)
-  assert.equal(r.lengthVariance, 50)
+  assert.equal(r.lengthVariance, 100)
   assert.equal(r.mutationRate, 3)
   assert.equal(r.frameRate, 30)
   for (const k of ["glidingMotion", "brightHeads", "fadeTrails", "glow", "blendColors"]) assert.equal(r[k], true, k)
@@ -50,16 +51,20 @@ test("text and display defaults are the Windows and macOS versions'", () => {
 
 test("resolve types and clamps every knob", () => {
   const r = S.resolve({ speed: "99", density: 0, font_size: 100, frame_rate: 75, opacity: 4, on_battery: "PAUSE",
-    length_variance: -5, speed_spread: 1000, mutation_rate: 11, gliding_motion: "false" }, null, null)
-  assert.equal(r.speed, 10)
+    variance: "extreme", mutation_rate: 11, gliding_motion: "false" }, null, null)
+  assert.equal(r.speed, 4)             // 1-4
+  assert.equal(S.resolve({ speed: 2.4 }, null, null).speed, 2)
   assert.equal(r.density, 1)
   assert.equal(r.fontSize, 48)
   assert.equal(r.frameRate, 30)        // not one of 30, 60, 120, 144
   assert.equal(S.resolve({ frame_rate: 144 }, null, null).frameRate, 144)
   assert.equal(r.opacity, 1)
   assert.equal(r.onBattery, "pause")
-  assert.equal(r.lengthVariance, 0)
-  assert.equal(r.speedSpread, 300)
+  assert.equal(r.variance, "medium")   // not a level
+  const low = S.resolve({ variance: "Low" }, null, null)
+  assert.deepEqual([low.speedSpread, low.lengthVariance], [0, 0])
+  const high = S.resolve({ variance: "high" }, null, null)
+  assert.deepEqual([high.speedSpread, high.lengthVariance], [600, 200])
   assert.equal(r.mutationRate, 10)
   assert.equal(r.glidingMotion, false)
   assert.equal(S.resolve({ pause_when_covered: "false" }, null, null).pauseWhenCovered, false)
