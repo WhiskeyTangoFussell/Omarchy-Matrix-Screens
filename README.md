@@ -23,9 +23,8 @@ Matrix digital rain as your desktop background and screensaver, in your theme's 
 | | |
 |---|---|
 | ![The matrix icon in the bar](screenshots/01-bar-icon.png) | The bar icon. Click it for the panel; right-click to start the screensaver. |
-| ![The panel](screenshots/02-panel.png) | The panel: a live preview (click it for the full-screen screensaver), the color theme and the two switches. |
-| ![Appearance Settings](screenshots/03-panel-text-and-display.png) | **Appearance Settings**: font, size, characters, speed, density, variance and effects. |
-| ![Color theme dropdown](screenshots/06-panel-color-theme.png) | The color theme dropdown under the preview: *Omarchy Theme* or one of the 22 color themes. |
+| ![The panel](screenshots/02-panel.png) | The panel: a live preview (click it for the full-screen screensaver), the two switches, and the settings: theme, font, characters, size, speed, density and variance. |
+| ![Theme dropdown](screenshots/06-panel-color-theme.png) | The Theme dropdown: *Omarchy Theme* or one of the 22 color themes. |
 
 ## Installation
 
@@ -54,19 +53,17 @@ Each theme gets its own rain tile, drawn by the plugin. The Background switch st
 
 ### Customizing
 
-Under the preview is the color theme dropdown; below the switches is the collapsible **Appearance Settings** section. Changes are saved as you make them (sliders when you let go), and the preview shows them straight away.
+Below the preview and the two switches are the settings, always shown. Each is saved as soon as you pick it and used for **every theme**; the preview shows it straight away.
 
-- **Appearance Settings**: the Windows and macOS screen savers' settings, with a shorter speed range and one Variance setting for speed and length. Saved in `settings.json` (below) and used for **every theme**.
-
-  | Setting | Default | |
-  |---|---|---|
-  | Font | Caskaydia Cove (bundled) | any installed monospace font, or Omarchy's; named fonts are drawn bold |
-  | Size | 3 | 1–5: 12, 14, 16, 18 or 20 px |
-  | Characters | Classic | Classic (printable ASCII), Hexadecimal, Binary, Unicode (world letters and katakana), Katakana, Katakana (Combined), (Enhanced: mirrored too), (Film: mirrored katakana, digits and symbols) |
-  | Speed | 4 | 1–4: 3 to about 7 rows a second |
-  | Variance | Medium | trail length, how much streams differ in speed and length, and how often characters change. Low: trails about 21% of the screen height, all the same speed and length, each character changing about every 6.7 s. Medium: about 28%, up to +300% faster and ±100% long, every 4 s. High: about 35%, up to +600% faster and ±200% long, every 2.9 s |
-  | Density | 3 | 1–4: the gap before a column's next stream, about 5.1 s, 3.3 s, 2.1 s or 1.4 s on average |
-- **Color theme**: pick the rain's colors from the dropdown under the preview. Saved in `settings.json` and used for **every theme**. *Omarchy Theme* is the default.
+| Setting | Default | |
+|---|---|---|
+| Theme | Omarchy Theme | the rain's colors: the active Omarchy theme's own, or one of the 22 color themes below |
+| Font | Caskaydia Cove (bundled) | any installed monospace font, or Omarchy's; named fonts are drawn bold |
+| Characters | Classic | Classic (printable ASCII), Hexadecimal, Binary, Unicode (world letters and katakana), Katakana, Katakana (Combined), (Enhanced: mirrored too), (Film: mirrored katakana, digits and symbols) |
+| Size | 3 | 1–5: 12, 14, 16, 18 or 20 px |
+| Speed | 4 | 1–4: 3 to about 7 rows a second |
+| Density | 3 | 1–4: the gap before a column's next stream, about 5.1 s, 3.3 s, 2.1 s or 1.4 s on average |
+| Variance | Medium | trail length, how much streams differ in speed and length, and how often characters change. Low: trails about 21% of the screen height, all the same speed and length, each character changing about every 6.7 s. Medium: about 28%, up to +300% faster and ±100% long, every 4 s. High: about 35%, up to +600% faster and ±200% long, every 2.9 s |
 
 ### Color themes
 
@@ -136,7 +133,7 @@ If a rain tile was your background, pick another one.
 
 ## How it works
 
-`rain.js` is the Windows and macOS screen savers' rain engine (settings, characters, stream simulation and color tables) in JS. `MatrixScreen.qml` sends each stream to the GPU once, when it starts (where its head is and how fast it falls), and a fragment shader moves the heads and works out every pixel's glyph, brightness, color and glow, so the CPU's share per frame is just the simulation; `RainView.qml` binds it to the settings. `Service.qml` hosts `Rain.qml`, which runs the background (bottom layer), the screensaver (overlay layer), the tiles and the IPC. `RainSettings.qml` reads `settings.json` and the theme's colors (`ThemeSource.qml`); `presets.js` holds the color themes. `Panel.qml` is the bar icon. The panel keeps its own `RainSettings` and talks to the service over IPC. `ColorEditor.qml` (with `colors.js`) is the panel's Appearance Settings section. `bin/matrix-screens` is the command line and draws the tiles.
+`rain.js` is the Windows and macOS screen savers' rain engine (settings, characters, stream simulation and color tables) in JS. `MatrixScreen.qml` sends each stream to the GPU once, when it starts (where its head is and how fast it falls), and a fragment shader moves the heads and works out every pixel's glyph, brightness, color and glow, so the CPU's share per frame is just the simulation; `RainView.qml` binds it to the settings. `Service.qml` hosts `Rain.qml`, which runs the background (bottom layer), the screensaver (overlay layer), the tiles and the IPC. `RainSettings.qml` reads `settings.json` and the theme's colors (`ThemeSource.qml`); `presets.js` holds the color themes. `Panel.qml` is the bar icon. The panel keeps its own `RainSettings` and talks to the service over IPC. `ColorEditor.qml` (with `colors.js`) is the panel's settings. `bin/matrix-screens` is the command line and draws the tiles.
 
 For the screensaver, the plugin starts the rain when Omarchy's idle service begins the screensaver, and runs a marker process that Omarchy's launcher sees as "already running". Activity ends the idle cycle and closes the rain.
 

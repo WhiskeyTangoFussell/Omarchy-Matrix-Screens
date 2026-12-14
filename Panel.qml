@@ -4,13 +4,11 @@ import Quickshell
 import Quickshell.Io
 import qs.Commons
 import qs.Ui
-import "presets.js" as Presets
 
 // Bar entry for Matrix Screens: a matrix glyph and a panel with a live
-// preview, the color theme dropdown under it, one switch each for the
-// background and the screensaver, and the collapsible Appearance Settings
-// section. Left click opens the panel, right click starts the
-// screensaver now.
+// preview, one switch each for the background and the screensaver, then
+// the color theme and the rain's settings (ColorEditor.qml). Left click
+// opens the panel, right click starts the screensaver now.
 //
 // The panel keeps its own copy of the settings and theme colors
 // (RainSettings.qml, shared with the service through settings.json), and
@@ -92,14 +90,13 @@ Panel {
   readonly property color dim: Qt.darker(fg, 1.4)
 
   // Keyboard cursor over the rows below.
-  readonly property var rows: ["theme", "background", "screensaver", "text"]
+  readonly property var rows: ["background", "screensaver", "theme"]
   property int cursor: -1
 
   function activate(name) {
-    if (name === "theme") themeDropdown.open()
-    else if (name === "background") setBackgroundOn(!backgroundOn)
+    if (name === "background") setBackgroundOn(!backgroundOn)
     else if (name === "screensaver") rain.setSetting("screensaver", !screensaverOn)
-    else if (name === "text") editor.textOpen = !editor.textOpen
+    else if (name === "theme") editor.openTheme()
   }
 
   function startScreensaver() {
@@ -122,8 +119,7 @@ Panel {
     if (opened) {
       cursor = -1
     } else {
-      editor.textOpen = false
-      themeDropdown.close()
+      editor.closeTheme()
     }
   }
 
@@ -142,7 +138,7 @@ Panel {
   Timer {
     id: themeOpenTimer
     interval: 300
-    onTriggered: themeDropdown.open()
+    onTriggered: editor.openTheme()
   }
 
   implicitWidth: button.implicitWidth
@@ -175,7 +171,7 @@ Panel {
     PanelKeyCatcher {
       id: keyCatcher
       anchors.fill: parent
-      blocked: editor.dropdownOpen || themeDropdown.popupOpen
+      blocked: editor.dropdownOpen
       onMoveRequested: function (dx, dy) {
         var step = dy !== 0 ? dy : dx
         if (root.cursor < 0) root.cursor = 0
@@ -261,26 +257,6 @@ Panel {
             font.family: root.fontFamily
             font.pixelSize: Style.font.caption
           }
-
-          // The rain's colors: Omarchy Theme (the active theme's own) or
-          // one of the Windows and macOS screen savers' color themes.
-          Dropdown {
-            id: themeDropdown
-            width: parent.width
-            showLabel: false
-            // Picking sets `value` directly, which drops a binding: rebind it,
-            // so changes from elsewhere (the command line) still show.
-            value: root.rain.config.colorTheme
-            options: Presets.options()
-            hasCursor: root.cursor === 0
-            foreground: root.fg
-            fontFamily: root.fontFamily
-            onChanged: function (v) {
-              root.rain.setSetting("color_theme", v === Presets.OMARCHY ? undefined : v)
-              value = Qt.binding(function () { return root.rain.config.colorTheme })
-            }
-            onHovered: function (isHovered) { if (isHovered) root.cursor = 0 }
-          }
         }
       }
 
@@ -307,11 +283,11 @@ Panel {
           label: "Background"
           description: root.backgroundOn ? "Rain behind your windows" : "Your normal wallpaper"
           checked: root.backgroundOn
-          hasCursor: root.cursor === 1
+          hasCursor: root.cursor === 0
           foreground: root.fg
           fontFamily: root.fontFamily
           onClicked: root.activate("background")
-          onHovered: function (isHovered) { if (isHovered) root.cursor = 1 }
+          onHovered: function (isHovered) { if (isHovered) root.cursor = 0 }
         }
 
         Toggle {
@@ -320,22 +296,22 @@ Panel {
           description: !root.screensaverOn ? "Omarchy's screensaver runs when idle"
             : (root.serviceStatus.screensaverToggledOff ? "On, but Omarchy's screensaver switch is off" : "Rain when the computer is idle")
           checked: root.screensaverOn
-          hasCursor: root.cursor === 2
+          hasCursor: root.cursor === 1
           foreground: root.fg
           fontFamily: root.fontFamily
           onClicked: root.activate("screensaver")
-          onHovered: function (isHovered) { if (isHovered) root.cursor = 2 }
+          onHovered: function (isHovered) { if (isHovered) root.cursor = 1 }
         }
 
         PanelSeparator { foreground: root.fg }
 
-        // ---------- Appearance Settings (collapsed by default) ----------
+        // ---------- Theme and the rain's settings ----------
         ColorEditor {
           id: editor
           width: parent.width
           rain: root.rain
-          textCursor: root.cursor === 3
-          onHeaderHovered: root.cursor = 3
+          themeCursor: root.cursor === 2
+          onThemeHovered: root.cursor = 2
           foreground: root.fg
           fontFamily: root.fontFamily
         }

@@ -6,11 +6,12 @@ import qs.Ui
 import "colors.js" as Colors
 import "settings.js" as Settings
 import "rain.js" as Rain
+import "presets.js" as Presets
 
-// The bar panel's collapsible Appearance Settings section: font, size,
-// characters, speed, density and variance, from the Windows and macOS screen savers' settings. Every
-// change is saved to the plugin's settings.json at once and applies to
-// every theme; the panel's preview shows it straight away.
+// The bar panel's settings: the color theme, font, characters, size,
+// speed, density and variance. Every change is saved to the plugin's
+// settings.json at once and applies to every Omarchy theme; the panel's
+// preview shows it straight away.
 Column {
   id: root
 
@@ -21,11 +22,12 @@ Column {
   readonly property string bundledFont: "CaskaydiaCove Nerd Font Mono"
   property var monoFamilies: []
 
-  // Starts collapsed.
-  property bool textOpen: false
-  // Keyboard cursor on the section header (set by the panel).
-  property bool textCursor: false
-  signal headerHovered()
+  // Keyboard cursor on the Theme dropdown (set by the panel).
+  property bool themeCursor: false
+  signal themeHovered()
+
+  function openTheme() { themeDropdown.open() }
+  function closeTheme() { themeDropdown.close() }
 
   readonly property var config: rain ? rain.config : Settings.resolve({}, null, null)
   readonly property color dim: Qt.darker(foreground, 1.4)
@@ -147,41 +149,6 @@ Column {
     }
   }
 
-  // A collapsible section header: a chevron and the title.
-  component SectionHeader: CursorSurface {
-    id: header
-    property string title: ""
-    property bool expanded: false
-    signal toggled()
-    signal hoveredHeader()
-    width: root.width
-    implicitHeight: headerText.implicitHeight + Style.spacing.lg
-    foreground: root.foreground
-
-    Text {
-      id: headerText
-      anchors.left: parent.left
-      anchors.leftMargin: Style.space(6)
-      anchors.right: parent.right
-      anchors.verticalCenter: parent.verticalCenter
-      elide: Text.ElideRight
-      textFormat: Text.PlainText
-      text: (header.expanded ? "\u{F0140}" : "\u{F0142}") + "  " + header.title
-      color: root.foreground
-      font.family: root.fontFamily
-      font.pixelSize: Style.font.subtitle
-      font.bold: true
-    }
-
-    MouseArea {
-      anchors.fill: parent
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onContainsMouseChanged: if (containsMouse) header.hoveredHeader()
-      onClicked: header.toggled()
-    }
-  }
-
   component Label: Text {
     color: root.dim
     font.family: root.fontFamily
@@ -190,29 +157,28 @@ Column {
     textFormat: Text.PlainText
   }
 
-  component Caption: Text {
-    width: parent ? parent.width : 0
-    wrapMode: Text.WordWrap
-    color: root.dim
-    font.family: root.fontFamily
-    font.pixelSize: Style.font.caption
-  }
-
-  SectionHeader {
-    title: "Appearance Settings"
-    expanded: root.textOpen
-    hasCursor: root.textCursor
-    onToggled: root.textOpen = !root.textOpen
-    onHoveredHeader: root.headerHovered()
-  }
-
   Column {
-    id: textSection
     width: parent.width
     spacing: root.spacing
-    visible: root.textOpen
 
-    Caption { text: "Used for every theme" }
+    // The rain's colors: Omarchy Theme (the active theme's own) or one of
+    // the Windows and macOS screen savers' color themes.
+    Label { text: "THEME" }
+    Dropdown {
+      id: themeDropdown
+      width: parent.width
+      showLabel: false
+      value: root.config.colorTheme
+      options: Presets.options()
+      hasCursor: root.themeCursor
+      foreground: root.foreground
+      fontFamily: root.fontFamily
+      onChanged: function (v) {
+        if (root.rain) root.rain.setSetting("color_theme", v === Presets.OMARCHY ? undefined : v)
+        value = Qt.binding(function () { return root.config.colorTheme })
+      }
+      onHovered: function (isHovered) { if (isHovered) root.themeHovered() }
+    }
 
     Label { text: "FONT" }
     SearchableDropdown {
@@ -255,5 +221,5 @@ Column {
     StepPicker { label: "VARIANCE"; key: "variance"; values: Settings.VARIANCE_LEVELS; labels: ["Low", "Medium", "High"] }
   }
 
-  readonly property bool dropdownOpen: fontDropdown.popupOpen || glyphDropdown.popupOpen
+  readonly property bool dropdownOpen: themeDropdown.popupOpen || fontDropdown.popupOpen || glyphDropdown.popupOpen
 }
