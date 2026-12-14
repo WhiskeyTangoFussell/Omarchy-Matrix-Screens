@@ -36,7 +36,7 @@ test("appearance defaults", () => {
   const r = S.resolve({}, null, null)
   assert.equal(r.fontFamily, "CaskaydiaCove Nerd Font Mono")
   assert.equal(r.fontSize, 16)
-  assert.equal(r.glyphStyle, "classic")
+  assert.equal(r.glyphStyle, "alphanumeric")
   assert.equal(r.speed, 4)
   assert.equal(r.variance, "medium")
   assert.equal(r.speedSpread, 300)       // the other versions' maximums

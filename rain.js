@@ -49,7 +49,7 @@ function mutationsPerCellPerSecond(s) { return s.mutationRate * 0.05 }
 
 // Menu order and names, as in GlyphStyle.
 var GLYPH_STYLES = [
-  { id: "classic", label: "Classic" },
+  { id: "alphanumeric", label: "Alphanumeric" },
   { id: "hex", label: "Hexadecimal" },
   { id: "binary", label: "Binary" },
   { id: "unicode", label: "Unicode" },
@@ -61,8 +61,10 @@ var GLYPH_STYLES = [
 
 function glyphStyle(id) {
   var key = String(id === undefined || id === null ? "" : id).trim().toLowerCase()
+  // Earlier versions' Classic (all printable ASCII) is Alphanumeric now.
+  if (key === "classic") return "alphanumeric"
   for (var i = 0; i < GLYPH_STYLES.length; i++) if (GLYPH_STYLES[i].id.toLowerCase() === key) return GLYPH_STYLES[i].id
-  return "classic"
+  return "alphanumeric"
 }
 
 function span(first, last) {
@@ -71,7 +73,6 @@ function span(first, last) {
   return out
 }
 
-var PRINTABLE_ASCII = span(33, 126)
 var HALF_WIDTH_KATAKANA = span(0xFF66, 0xFF9D)
 var DIGITS = "0123456789".split("")
 var LATIN_CAPITALS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")
@@ -132,7 +133,7 @@ function characters(style) {
   case "unicode": chars = WORLD_LETTERS.concat(HALF_WIDTH_KATAKANA, DIGITS); break
   case "binary": chars = ["0", "1"]; break
   case "hex": chars = DIGITS.concat("ABCDEF".split("")); break
-  default: chars = PRINTABLE_ASCII
+  default: chars = LATIN_CAPITALS.concat(DIGITS)
   }
   var s = glyphStyle(style)
   return { characters: chars, mirrored: s === "katakanaEnhanced" || s === "katakanaFilm" ? HALF_WIDTH_KATAKANA : [] }

@@ -18,7 +18,7 @@ var DEFAULTS = {
   color_theme: "omarchy",
   // One of SIZE_LEVELS.
   font_size: 16,
-  glyph_style: "classic",
+  glyph_style: "alphanumeric",
   // 1-4.
   speed: 4,
   // How much streams differ in speed and length: "low", "medium", "high"

@@ -9,7 +9,7 @@ Matrix digital rain as your desktop background and screensaver, in your theme's 
 - **Background and screensaver**, each switched on or off on its own. Both draw the same rain with the same font, size, speed and colors.
 - **Every theme works.** With the *Omarchy Theme* color theme the rain takes the active theme's own colors, and follows you when you switch themes.
 - **22 color themes** from the Windows and macOS versions of the Matrix screen saver: Tokyo Night (Neon), two Rainbow Spectrums, Thinkpad, Midnight, Blackout, an animated Rainbow and fifteen single colors.
-- **The Windows and macOS screen savers' rain:** the same engine, settings and defaults: size, characters (Classic, Hexadecimal, Binary, Unicode and four Katakana sets), speed, density, variance (speed, length, trail length and glyph changes together), with bright white heads, fading trails, and multi-color themes blending along each stream. Plugged in, the rain runs at 60 frames a second with gliding heads and a glow around them; on battery, at 30, moving a whole row at a time, without the glow.
+- **The Windows and macOS screen savers' rain:** the same engine, settings and defaults: size, characters (Alphanumeric, Hexadecimal, Binary, Unicode and four Katakana sets), speed, density, variance (speed, length, trail length and glyph changes together), with bright white heads, fading trails, and multi-color themes blending along each stream. Plugged in, the rain runs at 60 frames a second with gliding heads and a glow around them; on battery, at 30, moving a whole row at a time, without the glow.
 - **Customize from the bar:** every appearance setting and the color theme, with a live preview.
 - **Bundled font:** the rain is always drawn in Caskaydia Cove Nerd Font Mono, bold, so it looks the same whatever fonts you have installed.
 - **Light on power:** the background rain stops behind fullscreen windows, under the lock and the screensaver, and while another wallpaper is selected. On battery it runs at 30 frames a second without the head glow.
@@ -58,7 +58,7 @@ Below the preview and the two switches are the settings, always shown. Each is s
 | Setting | Default | |
 |---|---|---|
 | Theme | Omarchy Theme | the rain's colors: the active Omarchy theme's own, or one of the 22 color themes below |
-| Characters | Classic | Classic (printable ASCII), Hexadecimal, Binary, Unicode (world letters and katakana), Katakana, Katakana (Combined), (Enhanced: mirrored too), (Film: mirrored katakana, digits and symbols) |
+| Characters | Alphanumeric | Alphanumeric (A–Z and 0–9), Hexadecimal, Binary, Unicode (world letters and katakana), Katakana, Katakana (Combined), (Enhanced: mirrored too), (Film: mirrored katakana, digits and symbols) |
 | Size | 3 | 1–5: 12, 14, 16, 18 or 20 px |
 | Speed | 4 | 1–4: 3 to about 7 rows a second |
 | Density | 3 | 1–4: the gap before a column's next stream, about 5.1 s, 3.3 s, 2.1 s or 1.4 s on average |
@@ -98,7 +98,7 @@ Settings live in the plugin's own file, `~/.config/omarchy/matrix-screens/settin
 | `color_theme` | `"omarchy"` | `"omarchy"` (the theme's own colors) or a color theme: `tokyoNight`, `rainbowSpectrum`, `rainbowVivid`, `thinkpad`, `midnight`, `blackout`, `matrixGreen`, `emerald`, `lime`, `mint`, `cyan`, `iceBlue`, `azure`, `violet`, `magenta`, `pink`, `red`, `orange`, `amber`, `gold`, `white`, `rainbow` |
 | `background` | `"tile"` | `"tile"`: while a rain tile is selected; `"always"`; `"off"` |
 | `font_size` | `16` | `12`, `14`, `16`, `18` or `20` (shown as 1–5), other sizes round to one |
-| `glyph_style` | `"classic"` | `classic`, `hex`, `binary`, `unicode`, `katakana`, `mixed`, `katakanaEnhanced`, `katakanaFilm` |
+| `glyph_style` | `"alphanumeric"` | `alphanumeric` (`classic` also works), `hex`, `binary`, `unicode`, `katakana`, `mixed`, `katakanaEnhanced`, `katakanaFilm` |
 | `speed`, `variance` | `4`, `"medium"` | 1–4; `low`, `medium`, `high` |
 | `density` | `4` | `2`, `3`, `4` or `5` (shown as 1–4); other values round to one |
 | `on_battery` | `"run"` | `"run"` (at 30 fps, without the glow) or `"pause"` |
