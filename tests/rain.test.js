@@ -43,7 +43,6 @@ test("slider mappings match MatrixSettings", () => {
   assert.deepEqual(plain(R.speedFactorRange({ speedSpread: 600 })), [1, 7])
   assert.deepEqual(plain(R.speedFactorRange({ speedSpread: 150 })), [1, 2.5])
   near(R.mutationsPerCellPerSecond({ mutationRate: 3 }), 0.15)
-  assert.deepEqual(plain(R.FRAME_RATES), [30, 60, 120, 144])
 })
 
 test("character sets match GlyphStyle, in menu order", () => {

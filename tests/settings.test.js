@@ -29,7 +29,7 @@ test("settings.json beats the defaults, in either key style (the other versions'
   assert.equal(merged.font_size, 20)
   assert.equal(merged.glyph_style, "katakana")
   assert.equal(merged.gliding_motion, false)
-  assert.equal(merged.on_battery, "slow")
+  assert.equal(merged.on_battery, "run")
   assert.equal(merged.color_theme, "omarchy")
 })
 
@@ -48,7 +48,6 @@ test("appearance defaults", () => {
   assert.equal(r.lengthVariance, 100)
   assert.equal(r.mutationRate, 5)        // Medium
   assert.deepEqual([3, 7], ["low", "high"].map(v => S.resolve({ variance: v }, null, null).mutationRate))
-  assert.equal(r.frameRate, 30)
   for (const k of ["glidingMotion", "brightHeads", "fadeTrails", "blendColors"]) assert.equal(r[k], true, k)
 })
 
@@ -61,8 +60,6 @@ test("resolve types and clamps every knob", () => {
   assert.equal(S.resolve({ density: 3.5 }, null, null).density, 4)
   assert.equal(S.resolve({ density: 3.4 }, null, null).density, 3)
   assert.equal(r.fontSize, 48)
-  assert.equal(r.frameRate, 30)        // not one of 30, 60, 120, 144
-  assert.equal(S.resolve({ frame_rate: 144 }, null, null).frameRate, 144)
   assert.equal(r.opacity, 1)
   assert.equal(r.onBattery, "pause")
   assert.equal(r.variance, "medium")   // not a level
@@ -83,11 +80,14 @@ test("glow follows the power source, whatever settings.json says", () => {
   assert.equal(r.glow, true)            // untouched
 })
 
-test("on battery, slow caps the frame rate at 30", () => {
-  const fast = S.resolve({ frame_rate: 120 }, null, null)
-  assert.equal(S.effectiveFrameRate(fast, false), 120)
-  assert.equal(S.effectiveFrameRate(fast, true), 30)
-  assert.equal(S.effectiveFrameRate(S.resolve({ frame_rate: 120, on_battery: "ignore" }, null, null), true), 120)
+test("frame rate follows the power source: 60 plugged in, 30 on battery", () => {
+  const r = S.resolve({ frame_rate: 144, on_battery: "ignore" }, null, null)
+  assert.equal(S.effectiveFrameRate(r, false), 60)
+  assert.equal(S.effectiveFrameRate(r, true), 30)
+  assert.equal(S.withPower(r, false).frameRate, 60)
+  assert.equal(S.withPower(r, true).frameRate, 30)
+  assert.equal(r.onBattery, "run")
+  assert.equal(S.resolve({ on_battery: "slow" }, null, null).onBattery, "run")
 })
 
 test("flat toml reader handles the value shapes a theme file uses", () => {

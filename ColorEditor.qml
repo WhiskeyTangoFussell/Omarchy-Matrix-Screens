@@ -8,7 +8,7 @@ import "settings.js" as Settings
 import "rain.js" as Rain
 
 // The bar panel's collapsible Appearance Settings section: font, size,
-// characters, speed, density, variance, frame rate and effects, from the Windows and macOS screen savers' settings. Every
+// characters, speed, density, variance and effects, from the Windows and macOS screen savers' settings. Every
 // change is saved to the plugin's settings.json at once and applies to
 // every theme; the panel's preview shows it straight away.
 Column {
@@ -324,21 +324,6 @@ Column {
     // (settings.js VARIANCES).
     StepPicker { label: "VARIANCE"; key: "variance"; values: Settings.VARIANCE_LEVELS; labels: ["Low", "Medium", "High"] }
 
-    Label { text: "FRAME RATE" }
-    Dropdown {
-      id: rateDropdown
-      width: parent.width
-      showLabel: false
-      value: String(root.config.frameRate)
-      options: Rain.FRAME_RATES.map(function (r) { return { value: String(r), label: r + " fps" } })
-      foreground: root.foreground
-      fontFamily: root.fontFamily
-      onChanged: function (v) {
-        root.set("frame_rate", Number(v))
-        value = Qt.binding(function () { return String(root.config.frameRate) })
-      }
-    }
-
     Label { text: "EFFECTS" }
     SettingSwitch { label: "Gliding Motion"; key: "gliding_motion" }
     SettingSwitch { label: "Bright White Heads"; key: "bright_heads" }
@@ -351,5 +336,5 @@ Column {
     }
   }
 
-  readonly property bool dropdownOpen: fontDropdown.popupOpen || glyphDropdown.popupOpen || rateDropdown.popupOpen
+  readonly property bool dropdownOpen: fontDropdown.popupOpen || glyphDropdown.popupOpen
 }

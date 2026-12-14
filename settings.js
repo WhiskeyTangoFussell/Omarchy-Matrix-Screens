@@ -27,7 +27,6 @@ var DEFAULTS = {
   variance: "medium",
   // One of DENSITY_LEVELS.
   density: 4,
-  frame_rate: 30,
   gliding_motion: true,
   bright_heads: true,
   fade_trails: true,
@@ -37,8 +36,8 @@ var DEFAULTS = {
   backdrop_opacity: 0.0,
   pause_when_covered: true,
   pause_when_locked: true,
-  // On battery: "slow" caps the frame rate at 30, "pause" stops, "ignore".
-  on_battery: "slow",
+  // On battery: "run" (at 30 fps, without the glow) or "pause".
+  on_battery: "run",
 
   // When the rain is the desktop background: "tile" while a rain tile is the
   // selected background, "always" under every background, "off" never.
@@ -53,7 +52,7 @@ var DEFAULTS = {
 
 // The text and display settings the panel edits (and resets).
 var DISPLAY_KEYS = ["font_family", "font_size", "glyph_style", "speed", "variance", "density",
-  "frame_rate", "gliding_motion", "bright_heads", "fade_trails", "blend_colors"]
+  "gliding_motion", "bright_heads", "fade_trails", "blend_colors"]
 
 var SPEED_RANGE = [1, 4]
 
@@ -73,7 +72,9 @@ var VARIANCES = {
   high: { speedSpread: 600, lengthVariance: 200, trailLength: 5, mutationRate: 7 }
 }
 
-var FRAME_RATES = [30, 60, 120, 144]
+// Not a setting: 60 frames a second when plugged in, 30 on battery.
+var FRAME_RATE_PLUGGED_IN = 60
+var FRAME_RATE_ON_BATTERY = 30
 
 // The color keys. They come from the color theme only: a preset's fixed
 // colors, or for Omarchy Theme the active theme's colors.toml.
@@ -261,7 +262,6 @@ function tailGroups(groups) {
 // preset: the chosen color theme (presets.js find()), null for Omarchy Theme.
 function resolve(userSettings, themeRain, preset) {
   var s = merge(userSettings, themeRain, preset)
-  var rate = Math.round(number(s.frame_rate, DEFAULTS.frame_rate, 1, 1000))
   var variance = oneOf(s.variance, VARIANCE_LEVELS, DEFAULTS.variance)
   return {
     colorTheme: preset ? preset.id : "omarchy",
@@ -275,7 +275,6 @@ function resolve(userSettings, themeRain, preset) {
     trailLength: VARIANCES[variance].trailLength,
     lengthVariance: VARIANCES[variance].lengthVariance,
     mutationRate: VARIANCES[variance].mutationRate,
-    frameRate: FRAME_RATES.indexOf(rate) !== -1 ? rate : DEFAULTS.frame_rate,
     glidingMotion: bool(s.gliding_motion, true),
     brightHeads: bool(s.bright_heads, true),
     fadeTrails: bool(s.fade_trails, true),
@@ -290,7 +289,8 @@ function resolve(userSettings, themeRain, preset) {
     backdropOpacity: number(s.backdrop_opacity, 0, 0, 1),
     pauseWhenCovered: bool(s.pause_when_covered, true),
     pauseWhenLocked: bool(s.pause_when_locked, true),
-    onBattery: oneOf(s.on_battery, ["slow", "pause", "ignore"], "slow"),
+    // Earlier versions' "slow" and "ignore" both run now.
+    onBattery: oneOf(s.on_battery, ["pause"], "run"),
     background: oneOf(s.background, ["tile", "always", "off"], "tile"),
     backgroundTile: bool(s.background_tile, true),
     screensaver: bool(s.screensaver, false),
@@ -299,18 +299,19 @@ function resolve(userSettings, themeRain, preset) {
   }
 }
 
-// The resolved settings for the power source: the head glow is on when
-// plugged in and off on battery, to save power.
+// The resolved settings for the power source: on battery the head glow is
+// off and the rain runs at 30 frames a second, to save power; plugged in,
+// glow and 60.
 function withPower(config, onBattery) {
   var out = {}
   for (var k in config) out[k] = config[k]
   out.glow = !onBattery
+  out.frameRate = effectiveFrameRate(config, onBattery)
   return out
 }
 
-// The frame rate to run at: on battery, "slow" caps it at 30.
 function effectiveFrameRate(config, onBattery) {
-  return onBattery && config.onBattery === "slow" ? Math.min(config.frameRate, 30) : config.frameRate
+  return onBattery ? FRAME_RATE_ON_BATTERY : FRAME_RATE_PLUGGED_IN
 }
 
 // What the renderer colors with (rain.js colorTable's input): the color

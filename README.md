@@ -9,10 +9,10 @@ Matrix digital rain as your desktop background and screensaver, in your theme's 
 - **Background and screensaver**, each switched on or off on its own. Both draw the same rain with the same font, size, speed and colors.
 - **Every theme works.** With the *Omarchy Theme* color theme the rain takes the active theme's own colors, and follows you when you switch themes.
 - **22 color themes** from the Windows and macOS versions of the Matrix screen saver: Tokyo Night (Neon), two Rainbow Spectrums, Thinkpad, Midnight, Blackout, an animated Rainbow and fifteen single colors.
-- **The Windows and macOS screen savers' rain:** the same engine, settings and defaults: font, size, characters (Classic, Hexadecimal, Binary, Unicode and four Katakana sets), speed, density, variance (speed, length, trail length and glyph changes together), frame rate, and gliding motion, bright white heads, fading trails, color blending, and a glow around the heads while plugged in.
+- **The Windows and macOS screen savers' rain:** the same engine, settings and defaults: font, size, characters (Classic, Hexadecimal, Binary, Unicode and four Katakana sets), speed, density, variance (speed, length, trail length and glyph changes together), and gliding motion, bright white heads, fading trails and color blending. Plugged in, the rain runs at 60 frames a second with a glow around the heads; on battery, at 30 without it.
 - **Customize from the bar:** every appearance setting and the color theme, with a live preview.
 - **Bundled font:** Caskaydia Cove Nerd Font Mono, so the rain looks the same whatever fonts you have installed.
-- **Light on power:** the background rain stops behind fullscreen windows, under the lock and the screensaver, and while another wallpaper is selected.
+- **Light on power:** the background rain stops behind fullscreen windows, under the lock and the screensaver, and while another wallpaper is selected. On battery it runs at 30 frames a second without the head glow.
 
 ## Screenshots
 
@@ -24,7 +24,7 @@ Matrix digital rain as your desktop background and screensaver, in your theme's 
 |---|---|
 | ![The matrix icon in the bar](screenshots/01-bar-icon.png) | The bar icon. Click it for the panel; right-click to start the screensaver. |
 | ![The panel](screenshots/02-panel.png) | The panel: a live preview (click it for the full-screen screensaver), the color theme and the two switches. |
-| ![Appearance Settings](screenshots/03-panel-text-and-display.png) | **Appearance Settings**: font, size, characters, speed, density, variance, frame rate and effects. |
+| ![Appearance Settings](screenshots/03-panel-text-and-display.png) | **Appearance Settings**: font, size, characters, speed, density, variance and effects. |
 | ![Color theme dropdown](screenshots/06-panel-color-theme.png) | The color theme dropdown under the preview: *Omarchy Theme* or one of the 22 color themes. |
 
 ## Installation
@@ -66,7 +66,6 @@ Under the preview is the color theme dropdown; below the switches is the collaps
   | Speed | 4 | 1–4: 3 to about 7 rows a second |
   | Variance | Medium | trail length, how much streams differ in speed and length, and how often characters change. Low: trails about 21% of the screen height, all the same speed and length, each character changing about every 6.7 s. Medium: about 28%, up to +300% faster and ±100% long, every 4 s. High: about 35%, up to +600% faster and ±200% long, every 2.9 s |
   | Density | 3 | 1–4: the gap before a column's next stream, about 5.1 s, 3.3 s, 2.1 s or 1.4 s on average |
-  | Frame Rate | 30 fps | 30, 60, 120 or 144; motion follows real time, so this is smoothness only |
   | Gliding Motion | on | the light glides over fixed characters; off moves in whole rows like cmatrix |
   | Bright White Heads | on | the leading glyph in the head color |
   | Fade Trails | on | trails dim toward black |
@@ -110,9 +109,8 @@ Settings live in the plugin's own file, `~/.config/omarchy/matrix-screens/settin
 | `glyph_style` | `"classic"` | `classic`, `hex`, `binary`, `unicode`, `katakana`, `mixed`, `katakanaEnhanced`, `katakanaFilm` |
 | `speed`, `variance` | `4`, `"medium"` | 1–4; `low`, `medium`, `high` |
 | `density` | `4` | `2`, `3`, `4` or `5` (shown as 1–4); other values round to one |
-| `frame_rate` | `30` | `30`, `60`, `120` or `144` |
 | `gliding_motion`, `bright_heads`, `fade_trails`, `blend_colors` | `true` | the effects (the head glow isn't a setting: it's on when plugged in, off on battery) |
-| `on_battery` | `"slow"` | `"slow"` caps the frame rate at 30, `"pause"` stops, `"ignore"` |
+| `on_battery` | `"run"` | `"run"` (at 30 fps, without the glow) or `"pause"` |
 | `background_tile` | `true` | draw rain tiles |
 | `screensaver_dismiss_on_mouse` | `true` | close the screensaver on mouse movement |
 | `opacity`, `backdrop_opacity` | `1.0`, `0.0` | rain opacity; a black scrim behind it |
