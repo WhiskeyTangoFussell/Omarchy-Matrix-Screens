@@ -27,7 +27,6 @@ var DEFAULTS = {
   variance: "medium",
   // One of DENSITY_LEVELS.
   density: 4,
-  mutation_rate: 3,
   frame_rate: 30,
   gliding_motion: true,
   bright_heads: true,
@@ -55,7 +54,7 @@ var DEFAULTS = {
 
 // The text and display settings the panel edits (and resets).
 var DISPLAY_KEYS = ["font_family", "font_size", "glyph_style", "speed", "variance", "density",
-  "mutation_rate", "frame_rate", "gliding_motion", "bright_heads", "fade_trails", "glow", "blend_colors"]
+  "frame_rate", "gliding_motion", "bright_heads", "fade_trails", "glow", "blend_colors"]
 
 var SPEED_RANGE = [1, 4]
 
@@ -63,15 +62,16 @@ var SPEED_RANGE = [1, 4]
 var DENSITY_LEVELS = [2, 3, 4, 5]
 
 // The Variance setting: speed spread (how much faster than the base speed a
-// stream may fall, %), length variance (± % of the mean trail length) and
-// the trail length itself (the other versions' 1-10 scale). Medium's spreads
+// stream may fall, %), length variance (± % of the mean trail length), the
+// trail length itself and the glyph-change rate (the other versions' 1-10
+// and 0-10 scales). Medium's spreads
 // are the Windows and macOS versions' maximums; Low takes them away, High
 // doubles them.
 var VARIANCE_LEVELS = ["low", "medium", "high"]
 var VARIANCES = {
-  low: { speedSpread: 0, lengthVariance: 0, trailLength: 3 },
-  medium: { speedSpread: 300, lengthVariance: 100, trailLength: 4 },
-  high: { speedSpread: 600, lengthVariance: 200, trailLength: 5 }
+  low: { speedSpread: 0, lengthVariance: 0, trailLength: 3, mutationRate: 3 },
+  medium: { speedSpread: 300, lengthVariance: 100, trailLength: 4, mutationRate: 5 },
+  high: { speedSpread: 600, lengthVariance: 200, trailLength: 5, mutationRate: 7 }
 }
 
 var FRAME_RATES = [30, 60, 120, 144]
@@ -275,7 +275,7 @@ function resolve(userSettings, themeRain, preset) {
     density: Math.round(number(s.density, DEFAULTS.density, DENSITY_LEVELS[0], DENSITY_LEVELS[DENSITY_LEVELS.length - 1])),
     trailLength: VARIANCES[variance].trailLength,
     lengthVariance: VARIANCES[variance].lengthVariance,
-    mutationRate: number(s.mutation_rate, DEFAULTS.mutation_rate, 0, 10),
+    mutationRate: VARIANCES[variance].mutationRate,
     frameRate: FRAME_RATES.indexOf(rate) !== -1 ? rate : DEFAULTS.frame_rate,
     glidingMotion: bool(s.gliding_motion, true),
     brightHeads: bool(s.bright_heads, true),

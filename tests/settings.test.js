@@ -46,7 +46,8 @@ test("appearance defaults", () => {
   assert.equal(S.resolve({ trail_length: 9 }, null, null).trailLength, 4)   // not a setting any more
   assert.deepEqual([3, 5], ["low", "high"].map(v => S.resolve({ variance: v }, null, null).trailLength))
   assert.equal(r.lengthVariance, 100)
-  assert.equal(r.mutationRate, 3)
+  assert.equal(r.mutationRate, 5)        // Medium
+  assert.deepEqual([3, 7], ["low", "high"].map(v => S.resolve({ variance: v }, null, null).mutationRate))
   assert.equal(r.frameRate, 30)
   for (const k of ["glidingMotion", "brightHeads", "fadeTrails", "glow", "blendColors"]) assert.equal(r[k], true, k)
 })
@@ -69,7 +70,7 @@ test("resolve types and clamps every knob", () => {
   assert.deepEqual([low.speedSpread, low.lengthVariance], [0, 0])
   const high = S.resolve({ variance: "high" }, null, null)
   assert.deepEqual([high.speedSpread, high.lengthVariance], [600, 200])
-  assert.equal(r.mutationRate, 10)
+  assert.equal(r.mutationRate, 5)     // mutation_rate isn't a setting any more
   assert.equal(r.glidingMotion, false)
   assert.equal(S.resolve({ pause_when_covered: "false" }, null, null).pauseWhenCovered, false)
 })

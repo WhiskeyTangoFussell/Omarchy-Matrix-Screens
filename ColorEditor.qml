@@ -8,8 +8,7 @@ import "settings.js" as Settings
 import "rain.js" as Rain
 
 // The bar panel's collapsible Appearance Settings section: font, size,
-// characters, speed, density, variance, glyph changes, frame rate
-// and effects, from the Windows and macOS screen savers' settings. Every
+// characters, speed, density, variance, frame rate and effects, from the Windows and macOS screen savers' settings. Every
 // change is saved to the plugin's settings.json at once and applies to
 // every theme; the panel's preview shows it straight away.
 Column {
@@ -321,9 +320,9 @@ Column {
 
     StepPicker { label: "SPEED"; key: "speed"; values: [1, 2, 3, 4]; labels: ["1", "2", "3", "4"] }
     StepPicker { label: "DENSITY"; key: "density"; values: Settings.DENSITY_LEVELS; labels: ["1", "2", "3", "4"] }
-    // Speed and length variance and trail length together (settings.js VARIANCES).
+    // Speed and length variance, trail length and glyph changes together
+    // (settings.js VARIANCES).
     StepPicker { label: "VARIANCE"; key: "variance"; values: Settings.VARIANCE_LEVELS; labels: ["Low", "Medium", "High"] }
-    SettingSlider { label: "GLYPH CHANGES"; key: "mutation_rate"; minimum: 0; maximum: 10; step: 1; format: function (v) { return v.toFixed(0) } }
 
     Label { text: "FRAME RATE" }
     Dropdown {
