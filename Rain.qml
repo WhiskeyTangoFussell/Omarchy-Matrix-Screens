@@ -6,7 +6,6 @@ import QtQuick
 import qs.Commons
 import "settings.js" as Settings
 import "presets.js" as Presets
-import "coverage.js" as Coverage
 
 // Matrix Screens: the desktop background and the screensaver. Each switches
 // on and off on its own.
@@ -612,61 +611,6 @@ Item {
   }
   Component.onDestruction: if (screensaverShowing) stopScreensaver()
 
-  // ------------------------------------------------- covered by windows
-
-  // Monitor name → true while windows cover its work area (Coverage.covered).
-  // The background rain stops there; the gaps show the rain tile, which
-  // looks the same.
-  property var coveredMonitors: ({})
-  readonly property bool watchCoverage: config.pauseWhenCovered && runtimeEnabled && backgroundOn
-
-  onWatchCoverageChanged: if (watchCoverage) coverageCheck.restart(); else coveredMonitors = ({})
-
-  // Window layout changes arrive as Hyprland events; title and focus
-  // changes don't move anything, so they're skipped.
-  readonly property var layoutQuietEvents: ["windowtitle", "windowtitlev2", "activewindow", "activewindowv2",
-    "urgent", "submap", "screencast", "bell", "minimized", "pin"]
-
-  Connections {
-    target: Hyprland
-    function onRawEvent(event) {
-      if (!root.watchCoverage || root.layoutQuietEvents.indexOf(event.name) !== -1) return
-      if (!coverageCheck.running) coverageCheck.start()
-    }
-  }
-
-  Timer {
-    id: coverageCheck
-    interval: 120
-    onTriggered: if (!coverageProc.running) coverageProc.running = true
-  }
-
-  // Resizing a window sends no event: look again now and then.
-  Timer {
-    interval: 5000
-    repeat: true
-    running: root.watchCoverage
-    onTriggered: if (!coverageProc.running) coverageProc.running = true
-  }
-
-  Process {
-    id: coverageProc
-    command: ["bash", "-c", "printf '{\"clients\":%s,\"monitors\":%s}' \"$(hyprctl -j clients)\" \"$(hyprctl -j monitors)\""]
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: {
-        if (!root.watchCoverage) return
-        try {
-          var state = JSON.parse(text)
-          var next = Coverage.covered(state.clients, state.monitors)
-          if (JSON.stringify(next) !== JSON.stringify(root.coveredMonitors)) root.coveredMonitors = next
-        } catch (e) {
-          console.warn("matrix-screens coverage: " + e)
-        }
-      }
-    }
-  }
-
   // ---------------------------------------------------------- background
 
   Variants {
@@ -679,8 +623,7 @@ Item {
 
       readonly property var hyprMonitor: Hyprland.monitorFor(modelData)
       readonly property bool covered: root.config.pauseWhenCovered
-        && (!!(hyprMonitor && hyprMonitor.activeWorkspace && hyprMonitor.activeWorkspace.hasFullscreen)
-          || !!root.coveredMonitors[modelData.name])
+        && !!(hyprMonitor && hyprMonitor.activeWorkspace && hyprMonitor.activeWorkspace.hasFullscreen)
 
       screen: modelData
       visible: root.active && !covered
