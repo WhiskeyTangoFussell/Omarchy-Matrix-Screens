@@ -6,22 +6,11 @@ import QtQuick
 MatrixScreen {
   required property var rain
 
-  updateDelay: rain.effectiveUpdateDelay
-  asynchronous: rain.config.asynchronous
-  boldLevel: rain.config.boldLevel
-  charset: rain.config.charset
-  lambda: rain.config.lambda
-  changes: rain.config.changes
-  oldstyle: rain.config.oldstyle
-  rainbow: rain.config.rainbow
-  justifyColumns: rain.config.justifyColumns
-  tailGroups: rain.tailGroups
-  tailFade: rain.config.tailFade
-  tailHueShift: rain.config.tailHueShift
-  columnHue: rain.config.columnHue
-  start: rain.config.start
+  display: rain.config
+  scheme: rain.scheme
+  frameRate: rain.effectiveFrameRate
   rainOpacity: rain.config.opacity
   fontFamily: rain.fontFamily
   fontPixelSize: rain.fontPixelSize
-  rainPalette: rain.palette
+  boldFont: rain.config.fontFamily.length > 0
 }

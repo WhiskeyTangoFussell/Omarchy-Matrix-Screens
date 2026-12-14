@@ -218,7 +218,7 @@ cmd_status() {
     "Screensaver: \(if .screensaver then "on" else "off" end)\(if .screensaver and .screensaverToggledOff then " (but Omarchy'"'"'s screensaver switch is off)" else "" end)",
     "Lock screen: \(if .lockScreen then "on" else "off" end)",
     "Font:        \(.fontFamily) \(.fontPixelSize)px\(if .bundledFont != "" then " (bundled font loaded)" else "" end)",
-    "Speed:       one step every \(.intervalMs) ms"' <<<"$json"
+    "Rain:        \(.glyphStyle) characters, speed \(.speed), density \(.density), trail length \(.trailLength), \(.frameRate) fps"' <<<"$json"
 }
 
 usage() {

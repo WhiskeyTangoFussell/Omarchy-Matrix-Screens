@@ -24,29 +24,58 @@ const osakaJade = {
 }
 const shellFallbacks = { foreground: "#ffffff", background: "#000000", accent: "#00ff00", urgent: "#ff0000" }
 
-test("settings.json beats the defaults, in either key style", () => {
-  const merged = S.merge({ updateDelay: 2, bold: "partial", asynchronous: true }, null, null)
-  assert.equal(merged.update_delay, 2)
-  assert.equal(merged.bold, "partial")
-  assert.equal(merged.asynchronous, true)
-  assert.equal(merged.charset, "ascii")
-  assert.equal(S.merge({}, null, null).on_battery, "slow")
-  assert.equal(S.merge({}, null, null).color_theme, "omarchy")
+test("settings.json beats the defaults, in either key style (the other versions' names work)", () => {
+  const merged = S.merge({ speedSpread: 75, glyph_style: "katakana", glow: false }, null, null)
+  assert.equal(merged.speed_spread, 75)
+  assert.equal(merged.glyph_style, "katakana")
+  assert.equal(merged.glow, false)
+  assert.equal(merged.on_battery, "slow")
+  assert.equal(merged.color_theme, "omarchy")
+})
+
+test("text and display defaults are the Windows and macOS versions'", () => {
+  const r = S.resolve({}, null, null)
+  assert.equal(r.fontFamily, "CaskaydiaCove Nerd Font Mono")
+  assert.equal(r.fontSize, 16)
+  assert.equal(r.glyphStyle, "classic")
+  assert.equal(r.speed, 4)
+  assert.equal(r.speedSpread, 150)
+  assert.equal(r.density, 4.5)
+  assert.equal(r.trailLength, 5)
+  assert.equal(r.lengthVariance, 50)
+  assert.equal(r.mutationRate, 3)
+  assert.equal(r.frameRate, 30)
+  for (const k of ["glidingMotion", "brightHeads", "fadeTrails", "glow", "blendColors"]) assert.equal(r[k], true, k)
 })
 
 test("resolve types and clamps every knob", () => {
-  const r = S.resolve({ update_delay: "99", opacity: 4, charset: "klingon", on_battery: "PAUSE", start: "full" }, null, null)
-  assert.equal(r.updateDelay, 30)   // clamped to the slowest (300 ms a step)
+  const r = S.resolve({ speed: "99", density: 0, font_size: 100, frame_rate: 75, opacity: 4, on_battery: "PAUSE",
+    length_variance: -5, speed_spread: 1000, mutation_rate: 11, gliding_motion: "false" }, null, null)
+  assert.equal(r.speed, 10)
+  assert.equal(r.density, 1)
+  assert.equal(r.fontSize, 48)
+  assert.equal(r.frameRate, 30)        // not one of 30, 60, 120, 144
+  assert.equal(S.resolve({ frame_rate: 144 }, null, null).frameRate, 144)
   assert.equal(r.opacity, 1)
-  assert.equal(r.charset, "ascii")
   assert.equal(r.onBattery, "pause")
-  assert.equal(r.start, "full")
-  assert.equal(r.boldLevel, 2)   // default "all"
-  assert.equal(S.resolve({ bold: "none" }, null, null).boldLevel, 0)
-  assert.equal(S.resolve({ bold: "partial" }, null, null).boldLevel, 1)
-  assert.equal(S.resolve({ bold: "B" }, null, null).boldLevel, 2)
-  assert.equal(S.resolve({ start: "sideways" }, null, null).start, "wake")
+  assert.equal(r.lengthVariance, 0)
+  assert.equal(r.speedSpread, 300)
+  assert.equal(r.mutationRate, 10)
+  assert.equal(r.glidingMotion, false)
   assert.equal(S.resolve({ pause_when_covered: "false" }, null, null).pauseWhenCovered, false)
+})
+
+test("on battery, slow caps the frame rate at 30", () => {
+  const fast = S.resolve({ frame_rate: 120 }, null, null)
+  assert.equal(S.effectiveFrameRate(fast, false), 120)
+  assert.equal(S.effectiveFrameRate(fast, true), 30)
+  assert.equal(S.effectiveFrameRate(S.resolve({ frame_rate: 120, on_battery: "ignore" }, null, null), true), 120)
+})
+
+test("flat toml reader handles the value shapes a theme file uses", () => {
+  const parsed = S.parseFlatToml(["# comment", "[section]", 'mode = "dark"', "n = 4", "x = true # trailing",
+    'color = "#549e6a"', "opacity = 0.9"].join("\n"))
+  assert.deepEqual(plain(parsed), { mode: "dark", n: 4, x: true, color: "#549e6a", opacity: 0.9 })
 })
 
 test("ncurses pairs map to the terminal's ANSI slots from colors.toml", () => {
@@ -78,21 +107,20 @@ const tokyo = {
 test("Omarchy Theme: the theme's own colors (accent, green, cyan tails; foreground heads)", () => {
   const r = S.resolve({}, null, null)
   assert.equal(r.colorTheme, "omarchy")
-  assert.equal(r.columnHue, false)
   const p = plain(S.palette(r, tokyo, shellFallbacks))
   assert.equal(p[0], "#a9b1d6")
   assert.equal(p[1], "#7aa2f7")
   // accent | bright_green, green | bright_cyan (missing, falls back to cyan), cyan
   assert.deepEqual(p.slice(8), ["#7aa2f7", "#73daca", "#9ece6a", "#7dcfff", "#7dcfff"])
   assert.deepEqual(plain(S.tailGroups(r.tailColors)), [[8], [9, 10], [11, 12]])
-  assert.equal(r.tailFade, 0.5)
-  assert.equal(r.tailHueShift, 6)
+  assert.deepEqual(plain(S.scheme(r, p, null)), { kind: "families", head: "#a9b1d6",
+    families: [["#7aa2f7"], ["#73daca", "#9ece6a"], ["#7dcfff", "#7dcfff"]] })
   assert.equal(S.backgroundColor(r, tokyo, shellFallbacks), "#1a1b26")
 })
 
 test("a color theme replaces every color, whatever settings.json or the theme says", () => {
   const preset = P.find("thinkpad")
-  const themeRain = { head_color: "#123456", tail_colors: "#010101", tail_fade: 0.85 }
+  const themeRain = { head_color: "#123456", tail_colors: "#010101" }
   const r = S.resolve({ tail_colors: "#020202", head_color: "#030303" }, themeRain, preset)
   assert.equal(r.colorTheme, "thinkpad")
   const p = plain(S.palette(r, tokyo, shellFallbacks))
@@ -101,27 +129,36 @@ test("a color theme replaces every color, whatever settings.json or the theme sa
   assert.deepEqual(p.slice(8), plain(preset.groups).flat())
   assert.deepEqual(plain(S.tailGroups(r.tailColors)), [[8, 9, 10], [11, 12, 13], [14, 15, 16], [17, 18, 19]])
   assert.equal(S.backgroundColor(r, tokyo, shellFallbacks), "#000000")
-  // The theme's fade and hue shift still apply; they're display settings.
-  assert.equal(r.tailFade, 0.85)
+  assert.equal(S.scheme(r, p, preset).kind, "families")
+  assert.equal(S.scheme(r, p, preset).families.length, 4)
 })
 
-test("every preset fits the shader: 24 tail colors at most", () => {
+test("solid and rainbow color themes give their own scheme kinds", () => {
+  const green = P.find("matrixGreen")
+  const r = S.resolve({}, null, green)
+  assert.deepEqual(plain(S.scheme(r, S.palette(r, tokyo, shellFallbacks), green)), { kind: "solid", color: "#00ff40", head: "#ffffff" })
+  const rainbow = P.find("rainbow")
+  const rr = S.resolve({}, null, rainbow)
+  assert.equal(S.scheme(rr, S.palette(rr, tokyo, shellFallbacks), rainbow).kind, "rainbow")
+})
+
+test("every preset resolves to valid colors", () => {
   for (const o of P.options()) {
     const preset = P.find(o.value)
     if (!preset) continue
     const r = S.resolve({}, null, preset)
     assert.equal(plain(r.tailColors).flat().length, plain(preset.groups).flat().length, o.value)
-    assert.ok(plain(r.tailColors).flat().length <= S.MAX_TAIL_COLORS, o.value)
     const p = S.palette(r, tokyo, shellFallbacks)
     for (const c of p.slice(8)) assert.match(c, /^#[0-9a-f]{6}$/)
   }
-  assert.equal(S.resolve({}, null, P.find("rainbow")).columnHue, true)
 })
 
 test("tile arguments follow the resolved palette", () => {
-  const r = S.resolve({}, { head_color: "#ffffff", tail_colors: "#aa0000, #bb0000 | #00cc00", tail_fade: 0.5 }, null)
+  const r = S.resolve({}, { head_color: "#ffffff", tail_colors: "#aa0000, #bb0000 | #00cc00" }, null)
   const p = S.palette(r, tokyo, shellFallbacks)
-  assert.deepEqual(plain(S.tileArgs(r, p, "#1a1b26")), ["#1a1b26", "#aa0000 #bb0000|#00cc00", "#ffffff", "0.5", "6"])
+  assert.deepEqual(plain(S.tileArgs(r, p, "#1a1b26")), ["#1a1b26", "#aa0000 #bb0000|#00cc00", "#ffffff", "0.85", "3"])
+  const flat = S.resolve({ fade_trails: false, blend_colors: false }, { head_color: "#ffffff", tail_colors: "#aa0000" }, null)
+  assert.deepEqual(plain(S.tileArgs(flat, S.palette(flat, tokyo, shellFallbacks), "#000000")).slice(3), ["0", "0"])
   const plainR = S.resolve({}, { tail_colors: "", color: "green" }, null)
   assert.equal(S.tileArgs(plainR, S.palette(plainR, tokyo, shellFallbacks), "#000000")[1], "#9ece6a")
 })
@@ -160,18 +197,14 @@ test("settings.json helpers: set/remove keys, migrate a legacy shell.json entry"
   assert.equal(S.legacySettings(S.pluginEntry(config, id)), null)
 })
 
-test("a theme's matrix_* keys in colors.toml are its rain defaults with Omarchy Theme; your settings still win", () => {
+test("a theme's matrix_* keys in colors.toml are its rain colors with Omarchy Theme", () => {
   const colors = { background: "#0b0b12", foreground: "#e0e0ff", accent: "#ff2bd6",
-    matrix_head_color: "#ffffff", matrix_tail_colors: "#ff1f3d | #00ff4c", matrix_tail_fade: 0.85, matrix_tail_hue_shift: 3 }
+    matrix_head_color: "#ffffff", matrix_tail_colors: "#ff1f3d | #00ff4c" }
   const rain = S.themeRainDefaults(colors)
-  assert.deepEqual(plain(rain), { head_color: "#ffffff", tail_colors: "#ff1f3d | #00ff4c", tail_fade: 0.85, tail_hue_shift: 3 })
+  assert.deepEqual(plain(rain), { head_color: "#ffffff", tail_colors: "#ff1f3d | #00ff4c" })
   assert.equal(S.themeRainDefaults({ accent: "#fff" }), null)
   // Theme default
   let r = S.resolve({}, rain, null)
   assert.deepEqual(plain(S.palette(r, colors, {})).slice(8), ["#ff1f3d", "#00ff4c"])
-  assert.equal(r.tailFade, 0.85)
-  assert.equal(r.tailHueShift, 3)
   assert.equal(S.palette(r, colors, {})[0], "#ffffff")
-  // Your settings beat everything
-  assert.equal(S.resolve({ tail_fade: 0.2 }, rain, null).tailFade, 0.2)
 })

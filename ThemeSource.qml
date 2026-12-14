@@ -2,7 +2,6 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import "settings.js" as Settings
-import "cmatrix.js" as CMatrix
 import "presets.js" as Presets
 
 // Reads the active Omarchy theme and works out what the rain should look
@@ -44,6 +43,8 @@ Item {
   readonly property var tailGroups: Settings.tailGroups(config.tailColors)
   readonly property color backgroundColor: Settings.backgroundColor(config, themeColors, fallbacks)
   readonly property var tileArgs: Settings.tileArgs(config, palette, backgroundColor)
+  // What the renderer colors with (rain.js colorTable's input).
+  readonly property var scheme: Settings.scheme(config, palette, preset)
 
   // What the rain would draw with another color theme (the panel's preview
   // of an unsaved choice).
@@ -53,9 +54,8 @@ Item {
     var pal = Settings.palette(c, themeColors, fallbacks)
     return {
       palette: pal,
-      tailGroups: Settings.tailGroups(c.tailColors),
-      background: String(Settings.backgroundColor(c, themeColors, fallbacks)),
-      columnHue: c.columnHue
+      scheme: Settings.scheme(c, pal, p),
+      background: String(Settings.backgroundColor(c, themeColors, fallbacks))
     }
   }
 
@@ -70,7 +70,7 @@ Item {
 
   readonly property string bundledFontFamily: regularFont.status === FontLoader.Ready ? regularFont.name : ""
   readonly property string fontFamily: config.fontFamily.length > 0 ? config.fontFamily : systemFontFamily
-  readonly property int fontPixelSize: config.fontSize > 0 ? Math.max(6, config.fontSize) : systemFontPixelSize
+  readonly property int fontPixelSize: config.fontSize
 
   // ---------------------------------------------------------- watchers
 
@@ -96,7 +96,7 @@ Item {
     printErrors: false
     onFileChanged: reload()
     onLoaded: {
-      root.themeColors = CMatrix.parseFlatToml(text())
+      root.themeColors = Settings.parseFlatToml(text())
       root.colorsLoaded = true
     }
     onLoadFailed: root.themeColors = ({})

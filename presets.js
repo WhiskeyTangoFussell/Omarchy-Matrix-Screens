@@ -6,10 +6,11 @@
 // with the same names, persisted values and colors. Pure JS so
 // `node --test` covers it.
 //
-// A preset is { id, label, head, background, groups, columnHue }:
-//   groups     hue families, each ordered light → medium → dark (tail colors)
-//   columnHue  each new stream takes its color from its column, sweeping
-//              slowly over time (the Rainbow theme)
+// A preset is { id, label, kind, head, background, groups }:
+//   kind    "families" (hue families, each light → medium → dark), "solid"
+//           (one color) or "rainbow" (the hue sweeps across the screen and
+//           slowly over time), as the other versions' ColorScheme
+//   groups  the colors (for Rainbow, its 24 hue bins)
 
 var OMARCHY = "omarchy"
 
@@ -95,22 +96,22 @@ var PRESETS = [
     ["#1a1a1a", "#141414", "#0e0e0e"],
     ["#262626", "#1f1f1f", "#181818"],
     ["#333333", "#2a2a2a", "#212121"]] },
-  { id: "matrixGreen", label: "Matrix Green", groups: solid(0.00, 1.00, 0.25) },
-  { id: "emerald", label: "Emerald", groups: solid(0.05, 0.80, 0.45) },
-  { id: "lime", label: "Lime", groups: solid(0.65, 1.00, 0.10) },
-  { id: "mint", label: "Mint", groups: solid(0.55, 1.00, 0.75) },
-  { id: "cyan", label: "Cyan", groups: solid(0.00, 0.95, 1.00) },
-  { id: "iceBlue", label: "Ice Blue", groups: solid(0.60, 0.85, 1.00) },
-  { id: "azure", label: "Azure", groups: solid(0.15, 0.45, 1.00) },
-  { id: "violet", label: "Violet", groups: solid(0.60, 0.30, 1.00) },
-  { id: "magenta", label: "Magenta", groups: solid(1.00, 0.15, 0.90) },
-  { id: "pink", label: "Pink", groups: solid(1.00, 0.45, 0.70) },
-  { id: "red", label: "Red", groups: solid(1.00, 0.12, 0.12) },
-  { id: "orange", label: "Orange", groups: solid(1.00, 0.50, 0.05) },
-  { id: "amber", label: "Amber", groups: solid(1.00, 0.72, 0.00) },
-  { id: "gold", label: "Gold", groups: solid(1.00, 0.88, 0.35) },
-  { id: "white", label: "White", groups: solid(0.92, 0.92, 0.92) },
-  { id: "rainbow", label: "Rainbow", groups: RAINBOW, columnHue: true }
+  { id: "matrixGreen", label: "Matrix Green", kind: "solid", groups: solid(0.00, 1.00, 0.25) },
+  { id: "emerald", label: "Emerald", kind: "solid", groups: solid(0.05, 0.80, 0.45) },
+  { id: "lime", label: "Lime", kind: "solid", groups: solid(0.65, 1.00, 0.10) },
+  { id: "mint", label: "Mint", kind: "solid", groups: solid(0.55, 1.00, 0.75) },
+  { id: "cyan", label: "Cyan", kind: "solid", groups: solid(0.00, 0.95, 1.00) },
+  { id: "iceBlue", label: "Ice Blue", kind: "solid", groups: solid(0.60, 0.85, 1.00) },
+  { id: "azure", label: "Azure", kind: "solid", groups: solid(0.15, 0.45, 1.00) },
+  { id: "violet", label: "Violet", kind: "solid", groups: solid(0.60, 0.30, 1.00) },
+  { id: "magenta", label: "Magenta", kind: "solid", groups: solid(1.00, 0.15, 0.90) },
+  { id: "pink", label: "Pink", kind: "solid", groups: solid(1.00, 0.45, 0.70) },
+  { id: "red", label: "Red", kind: "solid", groups: solid(1.00, 0.12, 0.12) },
+  { id: "orange", label: "Orange", kind: "solid", groups: solid(1.00, 0.50, 0.05) },
+  { id: "amber", label: "Amber", kind: "solid", groups: solid(1.00, 0.72, 0.00) },
+  { id: "gold", label: "Gold", kind: "solid", groups: solid(1.00, 0.88, 0.35) },
+  { id: "white", label: "White", kind: "solid", groups: solid(0.92, 0.92, 0.92) },
+  { id: "rainbow", label: "Rainbow", kind: "rainbow", groups: RAINBOW }
 ]
 
 // The preset for a persisted value (case-insensitive, like the other
@@ -120,8 +121,8 @@ function find(id) {
   for (var i = 1; i < PRESETS.length; i++) {
     if (PRESETS[i].id.toLowerCase() === key) {
       var p = PRESETS[i]
-      return { id: p.id, label: p.label, head: p.head || "#ffffff", background: "#000000",
-        groups: p.groups, columnHue: !!p.columnHue }
+      return { id: p.id, label: p.label, kind: p.kind || "families", head: p.head || "#ffffff",
+        background: "#000000", groups: p.groups }
     }
   }
   return null

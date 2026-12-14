@@ -237,19 +237,16 @@ Panel {
               anchors.margins: 1
               active: root.opened
               sourceComponent: Component {
-                // While customizing, the unsaved draft's colors.
+                // While customizing, the unsaved draft's settings and colors.
                 RainView {
                   rain: root.rain
                   running: root.opened
-                  start: "full"
-                  rainPalette: root.customizing ? editor.previewColors.palette : root.rain.palette
-                  tailGroups: root.customizing ? editor.previewColors.tailGroups : root.rain.tailGroups
-                  columnHue: root.customizing ? editor.previewColors.columnHue : root.rain.config.columnHue
-                  tailFade: root.customizing ? editor.draft.fade : root.rain.config.tailFade
-                  tailHueShift: root.customizing ? editor.draft.shift : root.rain.config.tailHueShift
-                  updateDelay: root.customizing ? editor.draftDelay : root.rain.effectiveUpdateDelay
+                  display: root.customizing ? editor.previewDisplay : root.rain.config
+                  scheme: root.customizing ? editor.previewColors.scheme : root.rain.scheme
+                  frameRate: root.customizing ? editor.previewDisplay.frameRate : root.rain.effectiveFrameRate
                   fontFamily: root.customizing ? editor.previewFont : root.rain.fontFamily
-                  fontPixelSize: root.customizing ? editor.previewSize : root.rain.fontPixelSize
+                  fontPixelSize: root.customizing ? editor.previewDisplay.fontSize : root.rain.fontPixelSize
+                  boldFont: root.customizing ? editor.previewDisplay.fontFamily.length > 0 : root.rain.config.fontFamily.length > 0
                 }
               }
             }

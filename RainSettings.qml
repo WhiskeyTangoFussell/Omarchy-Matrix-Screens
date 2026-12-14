@@ -118,7 +118,7 @@ Item {
   readonly property string colorTheme: theme.colorTheme
   readonly property string colorThemeLabel: theme.colorThemeLabel
   readonly property var palette: theme.palette
-  readonly property var tailGroups: theme.tailGroups
+  readonly property var scheme: theme.scheme
   readonly property string fontFamily: theme.fontFamily
   readonly property string systemFontFamily: theme.systemFontFamily
   readonly property int systemFontPixelSize: theme.systemFontPixelSize
@@ -132,7 +132,5 @@ Item {
   // ------------------------------------------------------------- battery
 
   readonly property bool onBattery: UPower.onBattery
-  readonly property real effectiveUpdateDelay: onBattery && config.onBattery === "slow"
-    ? Math.max(config.updateDelay, config.batteryUpdateDelay)
-    : config.updateDelay
+  readonly property int effectiveFrameRate: Settings.effectiveFrameRate(config, onBattery)
 }

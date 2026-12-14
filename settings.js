@@ -6,36 +6,39 @@
 //
 // Derived from omatrix's settings.js (© 0x1ocean, GPL-3.0-or-later).
 
-// Everything except colors. Tuned for a desktop background: 12 steps a
-// second, bold glyphs in the bundled Caskaydia Cove font at Omarchy's size,
-// columns spread edge to edge, tails fading halfway toward the background
-// while drifting through the next six tail colors.
+// Everything except colors. The text and display settings and their
+// defaults are the Windows and macOS Matrix screen savers' (MatrixSettings;
+// see rain.js for what they mean), with Caskaydia Cove bundled.
 //
-// Only your own settings change these: the plugin's settings.json.
+// Only your own settings change these: the plugin's settings.json. Both
+// snake_case and the other versions' camelCase names work.
 var DEFAULTS = {
   // The rain's colors: "omarchy" for the active theme's own colors, or one
   // of the presets in presets.js (the Windows and macOS versions' palettes).
   color_theme: "omarchy",
-  update_delay: 8.333,
-  asynchronous: false,
-  bold: "all",
-  charset: "ascii",
-  lambda: false,
-  changes: false,
-  oldstyle: false,
-  rainbow: false,
-  justify_columns: true,
+  // "" = Omarchy's monospace font.
+  font_family: "CaskaydiaCove Nerd Font Mono",
+  font_size: 16,
+  glyph_style: "classic",
+  speed: 4,
+  speed_spread: 150,
+  density: 4.5,
+  trail_length: 5,
+  length_variance: 50,
+  mutation_rate: 3,
+  frame_rate: 30,
+  gliding_motion: true,
+  bright_heads: true,
+  fade_trails: true,
+  glow: true,
+  blend_colors: true,
+
   opacity: 1.0,
   backdrop_opacity: 0.0,
-  start: "wake",
-  font_family: "CaskaydiaCove Nerd Font Mono",
-  font_size: 0,
   pause_when_covered: true,
   pause_when_locked: true,
+  // On battery: "slow" caps the frame rate at 30, "pause" stops, "ignore".
   on_battery: "slow",
-  battery_update_delay: 8.333,
-  tail_fade: 0.5,
-  tail_hue_shift: 6,
 
   // When the rain is the desktop background: "tile" while a rain tile is the
   // selected background, "always" under every background, "off" never.
@@ -51,6 +54,12 @@ var DEFAULTS = {
   // Close the screensaver when the mouse moves, not just on a key press.
   screensaver_dismiss_on_mouse: true
 }
+
+// The text and display settings the panel edits (and resets).
+var DISPLAY_KEYS = ["font_family", "font_size", "glyph_style", "speed", "speed_spread", "density", "trail_length",
+  "length_variance", "mutation_rate", "frame_rate", "gliding_motion", "bright_heads", "fade_trails", "glow", "blend_colors"]
+
+var FRAME_RATES = [30, 60, 120, 144]
 
 // The color keys. They come from the color theme only: a preset's fixed
 // colors, or for Omarchy Theme the active theme's colors.toml.
@@ -87,10 +96,7 @@ function merge(userSettings, themeRain, preset) {
   var theme = themeRain || {}
   var out = {}
   var key
-  for (key in DEFAULTS) {
-    var fallback = THEME_RAIN_SETTINGS.indexOf(key) !== -1 && theme[key] !== undefined ? theme[key] : DEFAULTS[key]
-    out[key] = pick(userSettings, key, fallback)
-  }
+  for (key in DEFAULTS) out[key] = pick(userSettings, key, DEFAULTS[key])
   if (preset) {
     out.color = preset.groups[0][0]
     out.tail_colors = preset.groups.map(function (g) { return g.join(", ") }).join(" | ")
@@ -103,12 +109,9 @@ function merge(userSettings, themeRain, preset) {
 }
 
 // A theme can ship its own rain defaults as extra keys in its colors.toml:
-//   matrix_head_color, matrix_color, matrix_tail_colors, matrix_background_color,
-//   matrix_tail_fade, matrix_tail_hue_shift
-// They apply with Omarchy Theme; your settings.json still wins for fade
-// and hue shift.
-var THEME_RAIN_SETTINGS = ["tail_fade", "tail_hue_shift"]
-var THEME_RAIN_KEYS = ["head_color", "color", "tail_colors", "background_color"].concat(THEME_RAIN_SETTINGS)
+//   matrix_head_color, matrix_color, matrix_tail_colors, matrix_background_color
+// They apply with Omarchy Theme.
+var THEME_RAIN_KEYS = ["head_color", "color", "tail_colors", "background_color"]
 
 function themeRainDefaults(themeColors) {
   var out = null
@@ -203,20 +206,13 @@ function backgroundColor(settings, themeColors, fallbacks) {
   return resolveColor(themeColors, value, "black", fallbacks)
 }
 
-function boldLevel(value) {
-  if (value === 2 || value === "all" || value === "B") return 2
-  if (value === 1 || value === true || value === "partial" || value === "b") return 1
-  return 0
-}
-
-// Palette slots 8.. hold the tail colors; the shader has 32 slots in all
-// (a cell's color byte has 5 bits for the slot).
+// Palette slots 8.. hold the tail colors (hue families).
 var TAIL_SLOT = 8
 var MAX_TAIL_COLORS = 24
 
-// tail_colors: hue groups separated by "|", shades within a group by ",".
-// Each stream picks one group and each of its glyphs a random shade from it,
-// e.g. "#f8d,#f2b,#b07 | #d9f,#b4f,#70d". Empty means the single `color`.
+// tail_colors: hue families separated by "|", shades within a family by
+// ",", light to dark, e.g. "#f8d,#f2b,#b07 | #d9f,#b4f,#70d". Empty means
+// the single `color`.
 function tailColors(value) {
   var groups = []
   var total = 0
@@ -251,33 +247,33 @@ function tailGroups(groups) {
 // preset: the chosen color theme (presets.js find()), null for Omarchy Theme.
 function resolve(userSettings, themeRain, preset) {
   var s = merge(userSettings, themeRain, preset)
+  var rate = Math.round(number(s.frame_rate, DEFAULTS.frame_rate, 1, 1000))
   return {
     colorTheme: preset ? preset.id : "omarchy",
-    columnHue: !!(preset && preset.columnHue),
-    updateDelay: number(s.update_delay, DEFAULTS.update_delay, 0, 30),
-    asynchronous: bool(s.asynchronous, false),
-    boldLevel: boldLevel(s.bold),
-    charset: oneOf(s.charset, ["ascii", "katakana", "console"], "ascii"),
-    lambda: bool(s.lambda, false),
-    changes: bool(s.changes, false),
-    oldstyle: bool(s.oldstyle, false),
-    rainbow: bool(s.rainbow, false),
-    justifyColumns: bool(s.justify_columns, true),
+    fontFamily: String(s.font_family === undefined || s.font_family === null ? "" : s.font_family).trim(),
+    fontSize: Math.round(number(s.font_size, DEFAULTS.font_size, 8, 48)),
+    glyphStyle: String(s.glyph_style || DEFAULTS.glyph_style),
+    speed: number(s.speed, DEFAULTS.speed, 1, 10),
+    speedSpread: number(s.speed_spread, DEFAULTS.speed_spread, 0, 300),
+    density: number(s.density, DEFAULTS.density, 1, 10),
+    trailLength: number(s.trail_length, DEFAULTS.trail_length, 1, 10),
+    lengthVariance: number(s.length_variance, DEFAULTS.length_variance, 0, 100),
+    mutationRate: number(s.mutation_rate, DEFAULTS.mutation_rate, 0, 10),
+    frameRate: FRAME_RATES.indexOf(rate) !== -1 ? rate : DEFAULTS.frame_rate,
+    glidingMotion: bool(s.gliding_motion, true),
+    brightHeads: bool(s.bright_heads, true),
+    fadeTrails: bool(s.fade_trails, true),
+    glow: bool(s.glow, true),
+    blendColors: bool(s.blend_colors, true),
     color: s.color,
     tailColors: tailColors(s.tail_colors),
-    tailFade: number(s.tail_fade, DEFAULTS.tail_fade, 0, 1),
-    tailHueShift: number(s.tail_hue_shift, DEFAULTS.tail_hue_shift, 0, 12),
     headColor: s.head_color,
     backgroundColor: s.background_color,
     opacity: number(s.opacity, 1, 0, 1),
     backdropOpacity: number(s.backdrop_opacity, 0, 0, 1),
-    start: oneOf(s.start, ["wake", "full"], "wake"),
-    fontFamily: String(s.font_family === undefined || s.font_family === null ? "" : s.font_family).trim(),
-    fontSize: Math.round(number(s.font_size, 0, 0, 72)),
     pauseWhenCovered: bool(s.pause_when_covered, true),
     pauseWhenLocked: bool(s.pause_when_locked, true),
     onBattery: oneOf(s.on_battery, ["slow", "pause", "ignore"], "slow"),
-    batteryUpdateDelay: number(s.battery_update_delay, DEFAULTS.battery_update_delay, 0, 30),
     background: oneOf(s.background, ["tile", "always", "off"], "tile"),
     backgroundTile: bool(s.background_tile, true),
     keepOnThemeSwitch: bool(s.keep_on_theme_switch, true),
@@ -288,8 +284,32 @@ function resolve(userSettings, themeRain, preset) {
   }
 }
 
+// The frame rate to run at: on battery, "slow" caps it at 30.
+function effectiveFrameRate(config, onBattery) {
+  return onBattery && config.onBattery === "slow" ? Math.min(config.frameRate, 30) : config.frameRate
+}
+
+// What the renderer colors with (rain.js colorTable's input): the color
+// theme's kind, with the resolved colors. palette is palette() output.
+function scheme(config, palette, preset) {
+  var head = palette[0]
+  if (preset && preset.kind === "rainbow") return { kind: "rainbow", head: head }
+  if (preset && preset.kind === "solid") return { kind: "solid", color: palette[TAIL_SLOT], head: head }
+  var families = []
+  var slot = TAIL_SLOT
+  var tails = config.tailColors || []
+  for (var i = 0; i < tails.length; i++) {
+    var f = []
+    for (var k = 0; k < tails[i].length; k++) f.push(palette[slot++])
+    families.push(f)
+  }
+  if (families.length === 0) return { kind: "solid", color: palette[1], head: head }
+  return { kind: "families", families: families, head: head }
+}
+
 // The arguments bin/matrix-screens tile takes for this palette: background,
-// tail groups as "a b c|d e", head color, fade and hue shift.
+// tail groups as "a b c|d e", head color, fade and hue shift (the tile's
+// stand-ins for Fade Trails and Blend Colors).
 function tileArgs(config, palette, background) {
   var groups = []
   var slot = TAIL_SLOT
@@ -300,7 +320,7 @@ function tileArgs(config, palette, background) {
     groups.push(shades.join(" "))
   }
   if (groups.length === 0) groups.push(palette[1])
-  return [String(background), groups.join("|"), String(palette[0]), String(config.tailFade), String(config.tailHueShift)]
+  return [String(background), groups.join("|"), String(palette[0]), config.fadeTrails ? "0.85" : "0", config.blendColors ? "3" : "0"]
 }
 
 // The plugin's entry in shell.json. A service sits in plugins[]; a plugin
@@ -386,4 +406,29 @@ function legacySettings(entry) {
 function stripPluginEntry(config, id) {
   var entry = pluginEntry(config, id)
   for (var k in entry) if (k !== "id") delete entry[k]
+}
+
+// Minimal TOML reader for the flat `key = value` files themes ship.
+function parseFlatToml(raw) {
+  var out = {}
+  var lines = String(raw || "").split("\n")
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].replace(/^\s+|\s+$/g, "")
+    if (!line || line.charAt(0) === "#" || line.charAt(0) === "[") continue
+    var eq = line.indexOf("=")
+    if (eq < 0) continue
+    var key = line.substring(0, eq).replace(/^\s+|\s+$/g, "")
+    var value = line.substring(eq + 1).replace(/^\s+|\s+$/g, "")
+    var quoted = value.match(/^"((?:[^"\\]|\\.)*)"(\s*#.*)?$/)
+    if (quoted) {
+      out[key] = quoted[1].replace(/\\"/g, "\"")
+      continue
+    }
+    value = value.replace(/\s+#.*$/, "")
+    if (value === "true") out[key] = true
+    else if (value === "false") out[key] = false
+    else if (/^-?\d+(\.\d+)?$/.test(value)) out[key] = Number(value)
+    else out[key] = value
+  }
+  return out
 }

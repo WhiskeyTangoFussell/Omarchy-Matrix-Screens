@@ -9,7 +9,8 @@ Matrix digital rain as your desktop background, screensaver and lock screen, in 
 - **Background, screensaver and lock screen**, each switched on or off on its own. All three draw the same rain with the same font, size, speed and colors.
 - **Every theme works.** With the *Omarchy Theme* color theme the rain takes the active theme's own colors, and follows you when you switch themes.
 - **22 color themes** from the Windows and macOS versions of the Matrix screen saver: Tokyo Night (Neon), two Rainbow Spectrums, Thinkpad, Midnight, Blackout, an animated Rainbow and fifteen single colors.
-- **Customize from the bar:** typeface, size, tail fade, hue shift, speed and color theme, with a live preview.
+- **The Windows and macOS screen savers' rain:** the same engine, settings and defaults: font, size, characters (Classic, Hexadecimal, Binary, Unicode and four Katakana sets), speed, speed variance, density, trail length, length variance, glyph changes, frame rate, and gliding motion, bright white heads, fading trails, glow and color blending.
+- **Customize from the bar:** every text and display setting and the color theme, with a live preview.
 - **Bundled font:** Caskaydia Cove Nerd Font Mono, so the rain looks the same whatever fonts you have installed.
 - **Light on power:** the background rain stops behind fullscreen windows, under the lock and the screensaver, and while another wallpaper is selected.
 
@@ -25,7 +26,7 @@ Matrix digital rain as your desktop background, screensaver and lock screen, in 
 |---|---|
 | ![The matrix icon in the bar](screenshots/01-bar-icon.png) | The bar icon. Click it for the panel; right-click to start the screensaver. |
 | ![The panel](screenshots/02-panel.png) | The panel: a live preview (click it for the full-screen screensaver) and the three switches. |
-| ![Customize Text & Display](screenshots/03-panel-text-and-display.png) | **Customize Text & Display**: typeface, size, tail fade, hue shift and speed. |
+| ![Customize Text & Display](screenshots/03-panel-text-and-display.png) | **Customize Text & Display**: font, size, characters, speed, density, trails, glyph changes, frame rate and effects. |
 | ![Typeface dropdown](screenshots/04-panel-typeface-dropdown.png) | The typeface dropdown, with a search box. |
 | ![Unsaved changes](screenshots/05-panel-unsaved-changes.png) | Unsaved changes turn the section's save, undo and reset icons red; the preview shows the draft. |
 | ![Color Theme](screenshots/06-panel-color-theme.png) | **Color Theme**: *Omarchy Theme* or one of the 22 color themes, with its colors shown below. |
@@ -60,7 +61,25 @@ Each theme gets its own rain tile, drawn by the plugin. If the rain is on when y
 
 The panel has two collapsible sections. Each header has **save**, **undo** and **reset** icons that act on that section only; they turn red while it has unsaved changes. Unsaved changes are dropped when the panel closes.
 
-- **Customize Text & Display**: typeface, size (8–32 px), tail fade, hue shift and speed. Saved in `settings.json` (below) and used for **every theme**. Reset returns to the defaults: Caskaydia Cove at Omarchy's size, fade 0.50, hue shift 6, 12 steps per second.
+- **Customize Text & Display**: the Windows and macOS screen savers' settings, with their defaults. Saved in `settings.json` (below) and used for **every theme**; reset returns to the defaults.
+
+  | Setting | Default | |
+  |---|---|---|
+  | Font | Caskaydia Cove (bundled) | any installed monospace font, or Omarchy's; named fonts are drawn bold |
+  | Size | 16 px | 8–48 |
+  | Characters | Classic | Classic (printable ASCII), Hexadecimal, Binary, Unicode (world letters and katakana), Katakana, Katakana (Combined), (Enhanced: mirrored too), (Film: mirrored katakana, digits and symbols) |
+  | Speed | 4 | 1–10: 3 to 40 rows a second |
+  | Speed Variance | +150% | 0–300%: how much faster than the base speed a stream may fall |
+  | Density | 4.5 | 1–10: the gap before a column's next stream, 8 s down to 0.15 s on average |
+  | Trail Length | 5 | 1–10: 8% to 68% of the screen height |
+  | Length Variance | ±50% | 0–100% around the trail length |
+  | Glyph Changes | 3 | 0–10: how often characters flip |
+  | Frame Rate | 30 fps | 30, 60, 120 or 144; motion follows real time, so this is smoothness only |
+  | Gliding Motion | on | the light glides over fixed characters; off moves in whole rows like cmatrix |
+  | Bright White Heads | on | the leading glyph in the head color |
+  | Fade Trails | on | trails dim toward black |
+  | Glow | on | a soft halo around each head |
+  | Blend Colors Along Streams | on | multi-color themes sweep through their colors along each stream instead of one color per stream |
 - **Color Theme**: pick the rain's colors from the dropdown (it has a search box). Saved in `settings.json` and used for **every theme**. Reset goes back to *Omarchy Theme*.
 
 ### Color themes
@@ -83,11 +102,9 @@ All but *Omarchy Theme* are the palettes of the Windows and macOS versions of th
 matrix_head_color = "#ffffff"
 matrix_tail_colors = "#ff1f3d | #ff7a00 | #ffee00 | #00ff4c | #00e5ff | #3d4dff | #ff2bd6"
 matrix_background_color = "#0b0b12"   # optional; defaults to the theme background
-matrix_tail_fade = 0.85               # optional
-matrix_tail_hue_shift = 3             # optional
 ```
 
-Colors are `#rrggbb` or any name from the theme's `colors.toml` (`accent`, `foreground`, `bright_cyan`, ...). Tail colors are hue groups separated by `|`, shades within a group by `,`: up to 24 colors. See [Spectrum](https://github.com/WhiskeyTangoFussell/omarchy-spectrum-theme) for an example.
+Colors are `#rrggbb` or any name from the theme's `colors.toml` (`accent`, `foreground`, `bright_cyan`, ...). Tail colors are hue families separated by `|`, shades within a family (light to dark) by `,`: up to 24 colors. See [Spectrum](https://github.com/WhiskeyTangoFussell/omarchy-spectrum-theme) for an example.
 
 ## Settings
 
@@ -98,17 +115,19 @@ Settings live in the plugin's own file, `~/.config/omarchy/matrix-screens/settin
 | `screensaver`, `lock_screen` | `false`, `false` | the switches |
 | `color_theme` | `"omarchy"` | `"omarchy"` (the theme's own colors) or a color theme: `tokyoNight`, `rainbowSpectrum`, `rainbowVivid`, `thinkpad`, `midnight`, `blackout`, `matrixGreen`, `emerald`, `lime`, `mint`, `cyan`, `iceBlue`, `azure`, `violet`, `magenta`, `pink`, `red`, `orange`, `amber`, `gold`, `white`, `rainbow` |
 | `background` | `"tile"` | `"tile"`: while a rain tile is selected; `"always"`; `"off"` |
-| `font_family`, `font_size` | Caskaydia Cove, `0` | `""` = Omarchy's font; `0` = Omarchy's size |
-| `tail_fade`, `tail_hue_shift` | `0.5`, `6` | how far tails dim; how many tail colors each stream drifts through |
-| `update_delay`, `battery_update_delay` | `8.333` | ms per step ÷ 10 (8.333 ≈ 12 steps per second); the panel sets both |
-| `on_battery` | `"slow"` | `"slow"` uses `battery_update_delay` if it's slower, `"pause"` stops, `"ignore"` |
-| `bold`, `charset` | `"all"`, `"ascii"` | `"none"`/`"partial"`/`"all"`; `"ascii"`/`"katakana"`/`"console"` |
-| `justify_columns`, `start` | `true`, `"wake"` | columns edge to edge; `"wake"` fills an empty screen, `"full"` starts mid-run |
+| `font_family`, `font_size` | Caskaydia Cove, `16` | `""` = Omarchy's font |
+| `glyph_style` | `"classic"` | `classic`, `hex`, `binary`, `unicode`, `katakana`, `mixed`, `katakanaEnhanced`, `katakanaFilm` |
+| `speed`, `speed_spread` | `4`, `150` | 1–10; +0–300% |
+| `density` | `4.5` | 1–10 |
+| `trail_length`, `length_variance` | `5`, `50` | 1–10; ±0–100% |
+| `mutation_rate` | `3` | glyph changes, 0–10 |
+| `frame_rate` | `30` | `30`, `60`, `120` or `144` |
+| `gliding_motion`, `bright_heads`, `fade_trails`, `glow`, `blend_colors` | `true` | the effects |
+| `on_battery` | `"slow"` | `"slow"` caps the frame rate at 30, `"pause"` stops, `"ignore"` |
 | `background_tile`, `keep_on_theme_switch` | `true` | draw rain tiles; reselect the tile after a theme switch |
 | `screensaver_dismiss_on_mouse` | `true` | close the screensaver on mouse movement |
 | `opacity`, `backdrop_opacity` | `1.0`, `0.0` | rain opacity; a black scrim behind it |
 | `pause_when_covered`, `pause_when_locked` | `true` | stop the background behind fullscreen windows and the lock |
-| `asynchronous`, `changes`, `lambda`, `oldstyle`, `rainbow` | `false` | cmatrix's `-a`, `-k`, `-m`, `-o`, `-r` |
 
 ## Command line
 
@@ -135,14 +154,14 @@ If a rain tile was your background, pick another one. Disabling the plugin leave
 
 ## How it works
 
-`cmatrix.js` is a line-for-line port of cmatrix's main loop. `MatrixScreen.qml` keeps each character cell as a small square in a texture and a fragment shader draws the glyphs on the GPU; `RainView.qml` binds it to the settings. `Service.qml` is the lock screen and hosts `Rain.qml`, which runs the background (bottom layer), the screensaver (overlay layer), the tiles and the IPC. `RainSettings.qml` reads `settings.json` and the theme's colors (`ThemeSource.qml`); `presets.js` holds the color themes. `Panel.qml` is the bar icon. Omarchy keeps lock services out of reach of other plugin code, so the panel keeps its own `RainSettings` and talks to the service only over IPC. `ColorEditor.qml` (with `colors.js`) is the panel's two sections. `bin/matrix-screens` is the command line and draws the tiles.
+`rain.js` is the Windows and macOS screen savers' rain engine (settings, characters, stream simulation and color tables) in JS. `MatrixScreen.qml` keeps each cell's glyph and each column's streams as small squares in textures, and a fragment shader works out every pixel's brightness, color and glow on the GPU; `RainView.qml` binds it to the settings. `Service.qml` is the lock screen and hosts `Rain.qml`, which runs the background (bottom layer), the screensaver (overlay layer), the tiles and the IPC. `RainSettings.qml` reads `settings.json` and the theme's colors (`ThemeSource.qml`); `presets.js` holds the color themes. `Panel.qml` is the bar icon. Omarchy keeps lock services out of reach of other plugin code, so the panel keeps its own `RainSettings` and talks to the service only over IPC. `ColorEditor.qml` (with `colors.js`) is the panel's two sections. `bin/matrix-screens` is the command line and draws the tiles.
 
 For the screensaver, the plugin starts the rain when Omarchy's idle service begins the screensaver, and runs a marker process that Omarchy's launcher sees as "already running". Activity ends the idle cycle and closes the rain.
 
 ## Development
 
 ```bash
-node --test tests/     # engine, settings and color tests
+node --test tests/     # engine, settings, color theme and panel tests
 ./build-shaders.sh     # after editing shaders/matrix.frag (needs qt6-shadertools, or QSB=<path to a qsb>)
 omarchy plugin validate .
 ```
@@ -153,6 +172,6 @@ Copy the checkout into `~/.config/omarchy/plugins/io.github.whiskeytangofussell.
 
 GPL-3.0-or-later (see [LICENSE](LICENSE)), as required by the code it's built on:
 
-- The engine (`cmatrix.js`) is a port of [cmatrix](https://github.com/abishekvashok/cmatrix) (GPL-3.0), and the renderer, shader and settings come from [omatrix](https://github.com/0x1ocean/omarchy-omatrix) by 0x1ocean (GPL-3.0).
+- The rain engine (`rain.js`) is ported from the author's Matrix screen savers for Windows and macOS. The renderer and settings handling come from [omatrix](https://github.com/0x1ocean/omarchy-omatrix) by 0x1ocean (GPL-3.0).
 - `Service.qml` and `LockView.qml` are based on Omarchy's lock plugin (© David Heinemeier Hansson and contributors, MIT).
 - The fonts in `fonts/` are Caskaydia Cove Nerd Font Mono from [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts) 3.5.1, patched from Microsoft's [Cascadia Code](https://github.com/microsoft/cascadia-code), under the SIL Open Font License 1.1 ([fonts/OFL.txt](fonts/OFL.txt)).

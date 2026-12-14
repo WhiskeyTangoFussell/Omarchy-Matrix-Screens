@@ -5,7 +5,6 @@ import Quickshell.Hyprland
 import QtQuick
 import qs.Commons
 import "settings.js" as Settings
-import "cmatrix.js" as CMatrix
 import "presets.js" as Presets
 
 // The rain half of Matrix Screens: the desktop background, the screensaver,
@@ -89,7 +88,7 @@ Item {
   readonly property string paletteSource: settings.paletteSource
   readonly property string colorTheme: settings.colorTheme
   readonly property var palette: settings.palette
-  readonly property var tailGroups: settings.tailGroups
+  readonly property var scheme: settings.scheme
   readonly property string fontFamily: settings.fontFamily
   readonly property string systemFontFamily: settings.systemFontFamily
   readonly property int systemFontPixelSize: settings.systemFontPixelSize
@@ -279,7 +278,7 @@ Item {
   readonly property bool locked: config.pauseWhenLocked && lockedNow
   readonly property bool onBattery: settings.onBattery
   readonly property bool batteryPaused: onBattery && config.onBattery === "pause"
-  readonly property real effectiveUpdateDelay: settings.effectiveUpdateDelay
+  readonly property int effectiveFrameRate: settings.effectiveFrameRate
 
   readonly property bool active: runtimeEnabled && backgroundOn && !batteryPaused && !locked && !screensaverShowing
 
@@ -513,17 +512,16 @@ Item {
         colorThemeLabel: theme.colorThemeLabel,
         locked: root.locked,
         onBattery: root.onBattery,
-        updateDelay: root.effectiveUpdateDelay,
-        intervalMs: CMatrix.intervalMs(root.effectiveUpdateDelay),
-        bold: root.config.boldLevel,
-        charset: root.config.charset,
+        frameRate: root.effectiveFrameRate,
+        glyphStyle: root.config.glyphStyle,
+        speed: root.config.speed,
+        density: root.config.density,
+        trailLength: root.config.trailLength,
         fontFamily: theme.fontFamily,
         bundledFont: theme.bundledFontFamily,
         fontPixelSize: theme.fontPixelSize,
         background: String(theme.backgroundColor),
         palette: theme.palette,
-        tailFade: root.config.tailFade,
-        tailHueShift: root.config.tailHueShift,
         tileArgs: root.tileArgs,
         screens: screens.instances.map(function (w) {
           return { name: w.modelData.name, covered: w.covered, visible: w.visible }

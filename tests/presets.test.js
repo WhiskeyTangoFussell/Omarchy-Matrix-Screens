@@ -36,6 +36,8 @@ test("hardcoded colors match the other versions", () => {
   assert.equal(P.find("blackout").head, "#404040")
   assert.equal(P.find("tokyoNight").head, "#ffffff")
   assert.equal(P.find("tokyoNight").background, "#000000")
+  assert.equal(P.find("tokyoNight").kind, "families")
+  assert.equal(P.find("gold").kind, "solid")
   // Solid colors: Rgb(0.00, 1.00, 0.25) and friends, rounded to bytes.
   assert.deepEqual(plain(P.find("matrixGreen").groups), [["#00ff40"]])
   assert.deepEqual(plain(P.find("white").groups), [["#ebebeb"]])
@@ -57,7 +59,7 @@ test("rainbow spectrums: 8 hues × light/medium/dark, pastel and vivid", () => {
 
 test("rainbow: 24 hue bins swept by column", () => {
   const r = P.find("rainbow")
-  assert.equal(r.columnHue, true)
+  assert.equal(r.kind, "rainbow")
   assert.equal(r.groups.length, 24)
   assert.deepEqual(plain(r.groups[0]), ["#ff0000"])
   assert.deepEqual(plain(r.groups[8]), ["#00ff00"])
