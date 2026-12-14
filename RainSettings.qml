@@ -115,7 +115,8 @@ Item {
   readonly property var config: theme.config
   readonly property string themeName: theme.themeName
   readonly property string paletteSource: theme.paletteSource
-  readonly property string palettePath: theme.palettePath
+  readonly property string colorTheme: theme.colorTheme
+  readonly property string colorThemeLabel: theme.colorThemeLabel
   readonly property var palette: theme.palette
   readonly property var tailGroups: theme.tailGroups
   readonly property string fontFamily: theme.fontFamily
@@ -124,10 +125,9 @@ Item {
   readonly property int fontPixelSize: theme.fontPixelSize
   readonly property color backgroundColor: theme.backgroundColor
   readonly property var themeColors: theme.themeColors
-  readonly property string customPalettePath: theme.customPath
-  readonly property string customPaletteText: theme.customText
 
   function reloadPalette() { theme.reloadThemeFiles() }
+  function previewFor(colorTheme) { return theme.previewFor(colorTheme) }
 
   // ------------------------------------------------------------- battery
 

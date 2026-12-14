@@ -178,34 +178,25 @@ cmd_screensaver() {
   esac
 }
 
-# ---- palettes ---------------------------------------------------------------
+# ---- color theme -------------------------------------------------------------
 
-# customize [theme]: print the path of your palette for a theme, starting one
-# from the theme's own colors if there's none yet. Saving it replaces the
-# theme's colors for the rain; deleting it goes back to them.
-cmd_customize() {
-  local theme=${1:-$(current_theme)}
-  [[ $theme =~ ^[A-Za-z0-9._-]+$ ]] || die "no theme given and no active theme"
-  local out="$CUSTOM_DIR/$theme.toml"
-  if [[ ! -f $out ]]; then
-    mkdir -p "$CUSTOM_DIR"
-    cat >"$out" <<EOF
-# Matrix Screens: your colors for $theme.
-# It replaces the theme's own colors. Delete it (or Reset in the panel) to go back.
-#
-# Colors are #rrggbb or any colors.toml name (accent, foreground, green,
-# bright_cyan, ...). These lines start out as the theme's own colors.
+# The color theme ids, in menu order (presets.js).
+color_theme_ids() { echo omarchy; grep -o '{ id: "[A-Za-z]*"' "$PLUGIN_DIR/presets.js" | cut -d'"' -f2; }
 
-head_color = "foreground"
-color = "accent"
-
-# Hue groups separated by "|", shades within a group by ","; up to 12 in all.
-tail_colors = "accent | bright_green, green | bright_cyan, cyan"
-
-# background_color = "background"
-EOF
-  fi
-  echo "$out"
+# color-theme [<id>|list]: show, set or list the rain's color theme.
+cmd_color_theme() {
+  case ${1:-} in
+  "") running; ipc status | jq -r '"color theme: \(.colorThemeLabel) (\(.colorTheme))"' ;;
+  list) color_theme_ids ;;
+  *)
+    running
+    local result
+    result=$(ipc colorTheme "$1")
+    [[ $result == ok ]] || die "unknown color theme: $1 (see: matrix-screens color-theme list)"
+    sleep 0.5
+    ipc status | jq -r '"color theme: \(.colorThemeLabel) (\(.colorTheme))"'
+    ;;
+  esac
 }
 
 # ---- status -----------------------------------------------------------------
@@ -222,7 +213,7 @@ cmd_status() {
   fi
   jq -r '
     "Theme:       \(.theme)",
-    "Palette:     \(.paletteSource)\(if .palettePath != "" then " (\(.palettePath))" else "" end)",
+    "Colors:      \(.colorThemeLabel)",
     "Background:  \(if .backgroundOn then "on" else "off" end) (mode \(.backgroundMode)\(if .tileSelected then ", rain tile selected" else "" end))",
     "Screensaver: \(if .screensaver then "on" else "off" end)\(if .screensaver and .screensaverToggledOff then " (but Omarchy'"'"'s screensaver switch is off)" else "" end)",
     "Lock screen: \(if .lockScreen then "on" else "off" end)",
@@ -234,15 +225,15 @@ usage() {
   cat <<EOF
 Usage: matrix-screens <command>
 
-  status [--json]                        what's on, and which palette is in use
+  status [--json]                        what's on, and which color theme is in use
   background on|off|toggle|status        the rain as the desktop background
   screensaver on|off|toggle|status       the rain as the idle screensaver
   lock on|off|toggle|status              the rain behind the lock screen
   screensaver launch                     start the screensaver now
   screensaver stop                       close it
   background-mode tile|always|off        when the background rain shows
-  colors                                 open the panel at Modify Color Palette
-  customize [theme]                      make your own copy of a theme's colors and print its path
+  color-theme [<id>|list]                show, set or list the color theme (omarchy = your theme's colors)
+  colors                                 open the panel at Color Theme
   tile <theme> <bg> <groups> <head> <fade> <shift> [--select]
                                          draw a background-switcher tile (the plugin runs this)
 EOF
@@ -250,7 +241,7 @@ EOF
 
 case ${1:-help} in
 status) shift; cmd_status "$@" ;;
-customize) shift; cmd_customize "$@" ;;
+color-theme) shift; cmd_color_theme "$@" ;;
 colors) running; ipc colors ;;
 background) shift; cmd_feature background backgroundOn "$@" ;;
 screensaver) shift; cmd_screensaver "$@" ;;

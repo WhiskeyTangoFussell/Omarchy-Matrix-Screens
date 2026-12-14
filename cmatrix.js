@@ -66,6 +66,24 @@ function defaultRandom(n) {
   return n > 0 ? Math.floor(Math.random() * n) : 0
 }
 
+function defaultNow() {
+  return Date.now() / 1000
+}
+
+// Hue cycles per second of the column sweep (the Rainbow theme): the same
+// pace as the Windows and macOS versions.
+var COLUMN_HUE_SPEED = 0.04
+
+// The tail color group of a new stream in column j: random, or with
+// columnHue the group across the screen's width, drifting slowly over time.
+// Draws randomness only in the random case.
+function streamGroup(o, cols, j) {
+  var n = o.tailGroups.length
+  if (!o.columnHue) return o.random(n)
+  var h = j / cols + o.now() * COLUMN_HUE_SPEED
+  return Math.floor((h - Math.floor(h)) * n) % n
+}
+
 // Options are normalized once per change (see prepareOptions) rather than on
 // every tick; a prepared object is passed straight through.
 function normalizeOptions(opts) {
@@ -83,6 +101,8 @@ function normalizeOptions(opts) {
     tailGroups: Array.isArray(opts.tailGroups) ? opts.tailGroups.filter(function (g) { return g && g.length > 0 }) : [],
     tailFade: Math.max(0, Math.min(1, Number(opts.tailFade) || 0)),
     tailHueShift: Math.max(0, Math.min(12, Number(opts.tailHueShift) || 0)),
+    columnHue: !!opts.columnHue,
+    now: typeof opts.now === "function" ? opts.now : defaultNow,
     fastIdle: opts.fastIdle !== false,
     random: typeof opts.random === "function" ? opts.random : defaultRandom
   }
@@ -133,7 +153,7 @@ function create(cols, lines, opts) {
     length[j] = o.random(lines - 3) + 3    // stream length
     cells[cols + j] = SPACE                // matrix[1][j] = ' ' sentinel for creation
     updates[j] = o.random(3) + 1           // -a pacing class
-    if (o.tailGroups.length > 0) groups[j] = o.random(o.tailGroups.length)
+    if (o.tailGroups.length > 0) groups[j] = streamGroup(o, cols, j)
   }
 
   return {
@@ -209,7 +229,7 @@ function tickColumnOldStyle(s, j, o) {
     } else {
       // Random number to determine whether head of next column of chars has
       // a white 'head' on it.
-      if (o.tailGroups.length > 0) s.groups[j] = o.random(o.tailGroups.length)
+      if (o.tailGroups.length > 0) s.groups[j] = streamGroup(o, cols, j)
       if (o.random(3) === 1) setCell(s, j, HEAD_MARK)
       else setCell(s, j, o.random(s.glyphCount))
       s.spaces[j] = o.random(lines) + 1
@@ -231,7 +251,7 @@ function tickColumnNewStyle(s, j, o) {
     if (o.fastIdle && s.occupied[j] === 0) return
   } else if (cells[j] === EMPTY && cells[cols + j] === SPACE) {
     s.length[j] = o.random(lines - 3) + 3
-    if (o.tailGroups.length > 0) s.groups[j] = o.random(o.tailGroups.length)
+    if (o.tailGroups.length > 0) s.groups[j] = streamGroup(o, cols, j)
     setCell(s, j, o.random(s.glyphCount))
     s.spaces[j] = o.random(lines) + 1
   }

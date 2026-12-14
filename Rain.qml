@@ -6,6 +6,7 @@ import QtQuick
 import qs.Commons
 import "settings.js" as Settings
 import "cmatrix.js" as CMatrix
+import "presets.js" as Presets
 
 // The rain half of Matrix Screens: the desktop background, the screensaver,
 // and what the lock screen (Service.qml) needs to draw it too. Each of the
@@ -25,8 +26,8 @@ import "cmatrix.js" as CMatrix
 // cycle ends, when the session locks, or when another screensaver's window
 // appears.
 //
-// Colors: the theme's own, unless you've saved a palette for it
-// (ThemeSource.qml).
+// Colors: the chosen color theme; Omarchy Theme (the default) takes the
+// active theme's own colors (ThemeSource.qml, presets.js).
 Item {
   id: root
 
@@ -86,7 +87,7 @@ Item {
   readonly property var config: settings.config
   readonly property string themeName: settings.themeName
   readonly property string paletteSource: settings.paletteSource
-  readonly property string palettePath: settings.palettePath
+  readonly property string colorTheme: settings.colorTheme
   readonly property var palette: settings.palette
   readonly property var tailGroups: settings.tailGroups
   readonly property string fontFamily: settings.fontFamily
@@ -95,14 +96,12 @@ Item {
   readonly property int fontPixelSize: settings.fontPixelSize
   readonly property color backgroundColor: settings.backgroundColor
   readonly property var themeColors: settings.themeColors
-  readonly property string customPalettePath: settings.customPalettePath
-  readonly property string customPaletteText: settings.customPaletteText
 
-  // ---------------------------------------------------------- color editor
+  // ---------------------------------------------------------- color theme
 
   function reloadPalette() { settings.reloadPalette() }
 
-  // Opens the bar panel with its Customize section expanded. The panel
+  // Opens the bar panel with its Color Theme section expanded. The panel
   // can't reach this service directly (RainSettings.qml says why), so ask it
   // over IPC.
   function openColorChooser() {
@@ -510,7 +509,8 @@ Item {
         lockRainVisible: root.lockRainVisible,
         theme: theme.themeName,
         paletteSource: theme.paletteSource,
-        palettePath: theme.palettePath,
+        colorTheme: theme.colorTheme,
+        colorThemeLabel: theme.colorThemeLabel,
         locked: root.locked,
         onBattery: root.onBattery,
         updateDelay: root.effectiveUpdateDelay,
@@ -538,6 +538,13 @@ Item {
     function tile(): void { root.runTile(false) }
     function screensaver(): void { root.startScreensaver(false) }
     function colors(): void { root.openColorChooser() }
+    // Sets the color theme by its id (presets.js); "omarchy" for the theme's own colors.
+    function colorTheme(name: string): string {
+      var id = Presets.normalize(name)
+      if (id === Presets.OMARCHY && String(name).trim().toLowerCase() !== Presets.OMARCHY) return "unknown: " + name
+      root.setSetting("color_theme", id === Presets.OMARCHY ? undefined : id)
+      return "ok"
+    }
     function reloadPalette(): void { root.reloadPalette() }
     function stopScreensaver(): void { root.stopScreensaver() }
     function set(name: string, value: string): string {

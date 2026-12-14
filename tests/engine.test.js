@@ -355,3 +355,16 @@ test("positional tails: an older stream keeps its color when a newer one starts 
   }
   assert.ok(compared > 1000, "exercised re-rendered cells")
 })
+
+test("column hue: a new stream's group follows its column and drifts with time", () => {
+  const groups = Array.from({ length: 24 }, (_, i) => [8 + i])
+  let now = 0
+  const opts = { tailGroups: groups, random: seededRandom(5), columnHue: true, now: () => now }
+  const s = M.create(48, 20, opts)
+  for (let j = 0; j < 48; j += 2) assert.equal(s.groups[j], Math.floor(j / 48 * 24), "column " + j)
+  // 0.04 cycles a second: after 12.4 s every column has moved about half the wheel on.
+  now = 12.4
+  const later = M.create(48, 20, Object.assign({}, opts, { random: seededRandom(5) }))
+  for (let j = 0; j < 48; j += 2) assert.equal(later.groups[j], Math.floor(((j / 48 + 0.496) % 1) * 24), "column " + j)
+  assert.notEqual(later.groups[0], s.groups[0])
+})

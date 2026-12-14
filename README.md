@@ -1,14 +1,15 @@
 # Matrix Screens for Omarchy
 
-Matrix digital rain as your desktop background, screensaver and lock screen, in your theme's colors. A bar icon switches each one on or off.
+Matrix digital rain as your desktop background, screensaver and lock screen, in your theme's colors or one of 22 color themes. A bar icon switches each one on or off.
 
 ![Matrix Screens on Tokyo Night: the rain as the desktop background, with the bar panel open](preview.png)
 
 ## Features
 
 - **Background, screensaver and lock screen**, each switched on or off on its own. All three draw the same rain with the same font, size, speed and colors.
-- **Every theme works.** The rain takes the active theme's own colors, and you can save your own palette for any theme.
-- **Customize from the bar:** typeface, size, tail fade, hue shift and speed for every theme, and a color editor for each theme, with a live preview.
+- **Every theme works.** With the *Omarchy Theme* color theme the rain takes the active theme's own colors, and follows you when you switch themes.
+- **22 color themes** from the Windows and macOS versions of the Matrix screen saver: Tokyo Night (Neon), two Rainbow Spectrums, Thinkpad, Midnight, Blackout, an animated Rainbow and fifteen single colors.
+- **Customize from the bar:** typeface, size, tail fade, hue shift, speed and color theme, with a live preview.
 - **Bundled font:** Caskaydia Cove Nerd Font Mono, so the rain looks the same whatever fonts you have installed.
 - **Light on power:** the background rain stops behind fullscreen windows, under the lock and the screensaver, and while another wallpaper is selected.
 
@@ -27,12 +28,12 @@ Matrix digital rain as your desktop background, screensaver and lock screen, in 
 | ![Customize Text & Display](screenshots/03-panel-text-and-display.png) | **Customize Text & Display**: typeface, size, tail fade, hue shift and speed. |
 | ![Typeface dropdown](screenshots/04-panel-typeface-dropdown.png) | The typeface dropdown, with a search box. |
 | ![Unsaved changes](screenshots/05-panel-unsaved-changes.png) | Unsaved changes turn the section's save, undo and reset icons red; the preview shows the draft. |
-| ![Modify Color Palette](screenshots/06-panel-color-palette.png) | **Modify Color Palette**: head, background and tail colors, a color picker, the theme's colors as quick picks, and *Manually Edit Color Configuration*. |
+| ![Color Theme](screenshots/06-panel-color-theme.png) | **Color Theme**: *Omarchy Theme* or one of the 22 color themes, with its colors shown below. |
 
 ## Installation
 
 ```bash
-omarchy plugin add https://github.com/WhiskeyTangoFussell/omarchy-matrix-screens --enable
+omarchy plugin add https://github.com/WhiskeyTangoFussell/Omarchy-Matrix-Screens --enable
 ```
 
 This adds the matrix icon to the right of your bar. Out of the box the screensaver and lock-screen rain are off; switch them on in the panel. The background rain shows while its tile is selected in the background switcher (`Super + Ctrl + Space`), or with the Background switch.
@@ -60,13 +61,23 @@ Each theme gets its own rain tile, drawn by the plugin. If the rain is on when y
 The panel has two collapsible sections. Each header has **save**, **undo** and **reset** icons that act on that section only; they turn red while it has unsaved changes. Unsaved changes are dropped when the panel closes.
 
 - **Customize Text & Display**: typeface, size (8–32 px), tail fade, hue shift and speed. Saved in `settings.json` (below) and used for **every theme**. Reset returns to the defaults: Caskaydia Cove at Omarchy's size, fade 0.50, hue shift 6, 12 steps per second.
-- **Modify Color Palette**: click a swatch (head, background or a tail color), then pick a color, type a hex value or click one of the theme's colors. Tail colors come in hue groups (each stream uses one group): **+** adds a shade, *Add group* adds a hue, right-click removes a color, up to 12 in all. Saved for **this theme only**, in `~/.config/omarchy/matrix-screens/<theme>.toml`. Reset deletes that file. *Manually Edit Color Configuration* opens it in your editor.
+- **Color Theme**: pick the rain's colors from the dropdown (it has a search box). Saved in `settings.json` and used for **every theme**. Reset goes back to *Omarchy Theme*.
 
-### Where colors come from
+### Color themes
 
-The rain uses the active theme's own colors: heads in its foreground color, tails in its accent, green and cyan. Saving a palette in Modify Color Palette replaces them for that theme only, in `~/.config/omarchy/matrix-screens/<theme>.toml`; reset (or deleting the file) goes back to the theme's colors.
+| Color theme | Colors |
+|---|---|
+| **Omarchy Theme** (default) | The active Omarchy theme's `colors.toml`: heads in its foreground color, tails in its accent, green and cyan, on the theme's background. It follows you when you switch themes. |
+| Tokyo Night (Neon) | Neon pink, purple and blue, built around the Tokyo Night editor theme's accents |
+| Rainbow Spectrum (Pastel), (Vivid) | Eight hues from red to magenta, softened toward pastel or at full saturation |
+| Thinkpad | TrackPoint pink-red, the logo's deeper red, greys and whites |
+| Midnight, Blackout | Barely visible: dark grey, navy, indigo and violet; or near-black greys. Their heads are dimmed too |
+| Matrix Green, Emerald, Lime, Mint, Cyan, Ice Blue, Azure, Violet, Magenta, Pink, Red, Orange, Amber, Gold, White | One color |
+| Rainbow | The full spectrum across the screen, drifting slowly over time |
 
-**For theme authors:** a theme can ship its own rain colors as extra keys in its `colors.toml` (Omarchy ignores keys it doesn't use). They become that theme's default; a palette the user saves still wins:
+All but *Omarchy Theme* are the palettes of the Windows and macOS versions of the Matrix screen saver, with the same names and colors: white heads (dimmed for Midnight and Blackout) on a black background, each hue family light, medium and dark.
+
+**For theme authors:** with *Omarchy Theme*, a theme can ship its own rain colors as extra keys in its `colors.toml` (Omarchy ignores keys it doesn't use). They replace the default foreground/accent/green/cyan mapping:
 
 ```toml
 matrix_head_color = "#ffffff"
@@ -76,24 +87,16 @@ matrix_tail_fade = 0.85               # optional
 matrix_tail_hue_shift = 3             # optional
 ```
 
-See [Spectrum](https://github.com/WhiskeyTangoFussell/omarchy-spectrum-theme) for an example.
-
-A palette file holds colors, as `#rrggbb` or any name from the theme's `colors.toml` (`accent`, `foreground`, `bright_cyan`, ...):
-
-```toml
-head_color = "#ffffff"
-# Hue groups separated by "|", shades by ",": up to 12 colors.
-tail_colors = "#ff8fd8, #ff2fb9, #b8007f | #d59bff, #b14dff, #7400d6 | #8fd8ff, #1fb4ff, #0062d1"
-background_color = "background"
-```
+Colors are `#rrggbb` or any name from the theme's `colors.toml` (`accent`, `foreground`, `bright_cyan`, ...). Tail colors are hue groups separated by `|`, shades within a group by `,`: up to 24 colors. See [Spectrum](https://github.com/WhiskeyTangoFussell/omarchy-spectrum-theme) for an example.
 
 ## Settings
 
-Settings live in the plugin's own file, `~/.config/omarchy/matrix-screens/settings.json`, next to your color files; Omarchy's `shell.json` only holds the plugin's bare entry. The panel writes most of them, and the plugin picks up hand edits as soon as you save (either key style works). Versions before 0.3.0 kept settings in `shell.json`; they're moved over automatically.
+Settings live in the plugin's own file, `~/.config/omarchy/matrix-screens/settings.json`; Omarchy's `shell.json` only holds the plugin's bare entry. The panel writes most of them, and the plugin picks up hand edits as soon as you save (either key style works). Versions before 0.3.0 kept settings in `shell.json`; they're moved over automatically.
 
 | Key | Default | |
 |---|---|---|
 | `screensaver`, `lock_screen` | `false`, `false` | the switches |
+| `color_theme` | `"omarchy"` | `"omarchy"` (the theme's own colors) or a color theme: `tokyoNight`, `rainbowSpectrum`, `rainbowVivid`, `thinkpad`, `midnight`, `blackout`, `matrixGreen`, `emerald`, `lime`, `mint`, `cyan`, `iceBlue`, `azure`, `violet`, `magenta`, `pink`, `red`, `orange`, `amber`, `gold`, `white`, `rainbow` |
 | `background` | `"tile"` | `"tile"`: while a rain tile is selected; `"always"`; `"off"` |
 | `font_family`, `font_size` | Caskaydia Cove, `0` | `""` = Omarchy's font; `0` = Omarchy's size |
 | `tail_fade`, `tail_hue_shift` | `0.5`, `6` | how far tails dim; how many tail colors each stream drifts through |
@@ -114,8 +117,8 @@ B=~/.config/omarchy/plugins/io.github.whiskeytangofussell.matrixscreens/bin/matr
 $B status
 $B background|screensaver|lock on|off|toggle
 $B screensaver launch|stop
-$B colors              # open the panel at Modify Color Palette
-$B customize [theme]   # path of your palette for a theme (starts one if needed)
+$B color-theme [<id>|list]   # show, set or list the color theme
+$B colors                    # open the panel at Color Theme
 ```
 
 The shell IPC target is `matrixscreens` (`omarchy-shell matrixscreens status`); the lock keeps Omarchy's `omarchy-shell lock ...` commands.
@@ -132,7 +135,7 @@ If a rain tile was your background, pick another one. Disabling the plugin leave
 
 ## How it works
 
-`cmatrix.js` is a line-for-line port of cmatrix's main loop. `MatrixScreen.qml` keeps each character cell as a small square in a texture and a fragment shader draws the glyphs on the GPU; `RainView.qml` binds it to the settings. `Service.qml` is the lock screen and hosts `Rain.qml`, which runs the background (bottom layer), the screensaver (overlay layer), the tiles and the IPC. `RainSettings.qml` reads `settings.json` and the theme's colors (`ThemeSource.qml`). `Panel.qml` is the bar icon. Omarchy keeps lock services out of reach of other plugin code, so the panel keeps its own `RainSettings` and talks to the service only over IPC. `ColorEditor.qml` (with `colors.js`) is the Customize sections. `bin/matrix-screens` is the command line and draws the tiles.
+`cmatrix.js` is a line-for-line port of cmatrix's main loop. `MatrixScreen.qml` keeps each character cell as a small square in a texture and a fragment shader draws the glyphs on the GPU; `RainView.qml` binds it to the settings. `Service.qml` is the lock screen and hosts `Rain.qml`, which runs the background (bottom layer), the screensaver (overlay layer), the tiles and the IPC. `RainSettings.qml` reads `settings.json` and the theme's colors (`ThemeSource.qml`); `presets.js` holds the color themes. `Panel.qml` is the bar icon. Omarchy keeps lock services out of reach of other plugin code, so the panel keeps its own `RainSettings` and talks to the service only over IPC. `ColorEditor.qml` (with `colors.js`) is the panel's two sections. `bin/matrix-screens` is the command line and draws the tiles.
 
 For the screensaver, the plugin starts the rain when Omarchy's idle service begins the screensaver, and runs a marker process that Omarchy's launcher sees as "already running". Activity ends the idle cycle and closes the rain.
 
@@ -140,7 +143,7 @@ For the screensaver, the plugin starts the rain when Omarchy's idle service begi
 
 ```bash
 node --test tests/     # engine, settings and color tests
-./build-shaders.sh     # after editing shaders/matrix.frag (needs qt6-shadertools)
+./build-shaders.sh     # after editing shaders/matrix.frag (needs qt6-shadertools, or QSB=<path to a qsb>)
 omarchy plugin validate .
 ```
 

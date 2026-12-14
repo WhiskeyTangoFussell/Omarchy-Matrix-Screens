@@ -25,6 +25,9 @@ layout(std140, binding = 0) uniform buf {
     mat4 paletteC;        // palette slots 8..11 (tail colors)
     mat4 paletteD;        // palette slots 12..15
     mat4 paletteE;        // palette slots 16..19
+    mat4 paletteF;        // palette slots 20..23
+    mat4 paletteG;        // palette slots 24..27
+    mat4 paletteH;        // palette slots 28..31
     float tailCount;      // tail colors in use (slots 8 .. 8 + tailCount - 1)
 };
 
@@ -36,7 +39,10 @@ vec4 paletteColor(int slot) {
     if (slot < 8) return paletteB[slot - 4];
     if (slot < 12) return paletteC[slot - 8];
     if (slot < 16) return paletteD[slot - 12];
-    return paletteE[min(slot, 19) - 16];
+    if (slot < 20) return paletteE[slot - 16];
+    if (slot < 24) return paletteF[slot - 20];
+    if (slot < 28) return paletteG[slot - 24];
+    return paletteH[min(slot, 31) - 28];
 }
 
 void main() {

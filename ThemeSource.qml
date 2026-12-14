@@ -3,16 +3,17 @@ import Quickshell.Io
 import QtQuick
 import "settings.js" as Settings
 import "cmatrix.js" as CMatrix
+import "presets.js" as Presets
 
 // Reads the active Omarchy theme and works out what the rain should look
-// like: its name, its colors.toml, your saved palette for it if there is one
-// (see Settings.paletteCandidates) and the bundled font. Used by the desktop
+// like: its name, its colors.toml, the chosen color theme (presets.js;
+// "Omarchy Theme" takes the colors from colors.toml) and the bundled font. Used by the desktop
 // background (Service.qml) and the screensaver, so it needs nothing from the
 // Omarchy shell itself.
 Item {
   id: root
 
-  // The plugin's shell.json entry; overrides everything else.
+  // The plugin's settings.json; overrides everything else.
   property var userSettings: ({})
   // Used when colors.toml lacks a color (hex strings).
   property var fallbacks: ({ foreground: "#ffffff", background: "#000000", accent: "#00ff00", urgent: "#ff0000" })
@@ -30,37 +31,36 @@ Item {
 
   // ------------------------------------------------------------ palette
 
-  readonly property var candidates: Settings.paletteCandidates(home, themeName)
-  property var candidateTexts: [null]
-
-  readonly property int paletteIndex: {
-    for (var i = 0; i < candidates.length; i++) if (candidateTexts[i] !== null && candidateTexts[i] !== undefined) return i
-    return -1
-  }
-  readonly property string paletteSource: paletteIndex >= 0 ? candidates[paletteIndex].source : (themeRain ? "theme" : "theme-colors")
-  readonly property string palettePath: paletteIndex < 0 ? "" : candidates[paletteIndex].path
-  // Your custom palette file for this theme, and its text ("" when absent).
-  readonly property string customPath: candidates[0].path
-  readonly property string customText: candidateTexts[0] || ""
-  readonly property var paletteSettings: paletteIndex < 0 ? null : CMatrix.parseFlatToml(candidateTexts[paletteIndex])
+  // The color theme: a preset from presets.js, or null for Omarchy Theme.
+  readonly property var preset: Presets.find(Settings.lookup(userSettings, "color_theme"))
+  readonly property string colorTheme: preset ? preset.id : Presets.OMARCHY
+  readonly property string colorThemeLabel: Presets.label(colorTheme)
+  readonly property string paletteSource: preset ? "preset" : (themeRain ? "theme" : "theme-colors")
 
   // The theme's own rain defaults, from matrix_* keys in its colors.toml.
   readonly property var themeRain: Settings.themeRainDefaults(themeColors)
-  readonly property var config: Settings.resolve(userSettings, paletteSettings, paletteSource, themeRain)
+  readonly property var config: Settings.resolve(userSettings, themeRain, preset)
   readonly property var palette: Settings.palette(config, themeColors, fallbacks)
   readonly property var tailGroups: Settings.tailGroups(config.tailColors)
   readonly property color backgroundColor: Settings.backgroundColor(config, themeColors, fallbacks)
   readonly property var tileArgs: Settings.tileArgs(config, palette, backgroundColor)
 
-  function setCandidate(index, text) {
-    var next = candidateTexts.slice()
-    next[index] = text
-    candidateTexts = next
+  // What the rain would draw with another color theme (the panel's preview
+  // of an unsaved choice).
+  function previewFor(colorTheme) {
+    var p = Presets.find(colorTheme)
+    var c = Settings.resolve(userSettings, themeRain, p)
+    var pal = Settings.palette(c, themeColors, fallbacks)
+    return {
+      palette: pal,
+      tailGroups: Settings.tailGroups(c.tailColors),
+      background: String(Settings.backgroundColor(c, themeColors, fallbacks)),
+      columnHue: c.columnHue
+    }
   }
 
   function reloadThemeFiles() {
     colorsFile.reload()
-    for (var i = 0; i < candidateViews.count; i++) candidateViews.itemAt(i).reload()
   }
 
   // ---------------------------------------------------------------- font
@@ -100,26 +100,5 @@ Item {
       root.colorsLoaded = true
     }
     onLoadFailed: root.themeColors = ({})
-  }
-
-  Repeater {
-    id: candidateViews
-    model: root.candidates.length
-
-    Item {
-      required property int index
-      function reload() { view.reload() }
-
-      FileView {
-        id: view
-        path: root.candidates[index] ? root.candidates[index].path : ""
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
-        onLoaded: root.setCandidate(index, text())
-        onLoadFailed: root.setCandidate(index, null)
-        onPathChanged: root.setCandidate(index, null)
-      }
-    }
   }
 }

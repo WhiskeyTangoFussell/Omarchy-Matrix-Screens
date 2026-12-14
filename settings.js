@@ -1,7 +1,7 @@
 .pragma library
 
-// Matrix Screens settings: how the plugin's settings.json, the active
-// palette file and the built-in defaults combine, and how color names map
+// Matrix Screens settings: how the plugin's settings.json, the color theme
+// and the built-in defaults combine, and how color names map
 // onto the active theme's colors.toml. Pure JS so `node --test` covers it.
 //
 // Derived from omatrix's settings.js (© 0x1ocean, GPL-3.0-or-later).
@@ -11,9 +11,11 @@
 // columns spread edge to edge, tails fading halfway toward the background
 // while drifting through the next six tail colors.
 //
-// Only your own settings change these: the plugin's settings.json (and,
-// for one theme, a setting hand-written into your saved palette file).
+// Only your own settings change these: the plugin's settings.json.
 var DEFAULTS = {
+  // The rain's colors: "omarchy" for the active theme's own colors, or one
+  // of the presets in presets.js (the Windows and macOS versions' palettes).
+  color_theme: "omarchy",
   update_delay: 8.333,
   asynchronous: false,
   bold: "all",
@@ -50,25 +52,17 @@ var DEFAULTS = {
   screensaver_dismiss_on_mouse: true
 }
 
-// The color keys. They come from one place only: the palette file when the
-// theme has one, otherwise the theme defaults below. A palette file that sets
-// only some of them gets plain cmatrix values for the rest.
+// The color keys. They come from the color theme only: a preset's fixed
+// colors, or for Omarchy Theme the active theme's colors.toml.
 var COLOR_KEYS = ["color", "tail_colors", "head_color", "background_color"]
 
-// No palette file: the theme's own colors. Heads in the foreground color,
-// tails in its accent, green and cyan (bright and normal shades).
+// Omarchy Theme: the theme's own colors. Heads in the foreground color,
+// tails in its accent, green and cyan (bright and normal shades), unless the
+// theme ships matrix_* keys of its own (themeRainDefaults).
 var THEME_COLORS = {
   color: "accent",
   tail_colors: "accent | bright_green, green | bright_cyan, cyan",
   head_color: "foreground",
-  background_color: "background"
-}
-
-// A palette file's unset color keys: what cmatrix itself would draw.
-var PLAIN_COLORS = {
-  color: "green",
-  tail_colors: "",
-  head_color: "white",
   background_color: "background"
 }
 
@@ -84,27 +78,26 @@ function lookup(source, key) {
   return undefined
 }
 
-// Precedence: settings.json > palette file > defaults (THEME_COLORS
-// for colors when there is no palette file, PLAIN_COLORS when there is).
-// A palette file supplies only colors, unless it is your own custom file
-// (paletteSource "custom"), which can set anything. Both sources accept
-// snake_case (TOML style) and camelCase (JSON style). paletteSettings is null
-// when no palette file applies.
+// Precedence: settings.json > the theme's matrix_* defaults > DEFAULTS.
+// Colors come from the color theme alone: `preset` (presets.js find()) when
+// one is chosen, else the theme's matrix_* keys, else THEME_COLORS. Both
+// snake_case (TOML style) and camelCase (JSON style) keys are accepted.
 // themeRain: the theme's own rain defaults (themeRainDefaults()), or null.
-// They stand in for THEME_COLORS and the fade/hue-shift defaults.
-function merge(userSettings, paletteSettings, paletteSource, themeRain) {
-  var colorDefaults = paletteSettings ? PLAIN_COLORS : THEME_COLORS
-  var ownFile = paletteSource === "custom" ? paletteSettings : null
+function merge(userSettings, themeRain, preset) {
   var theme = themeRain || {}
   var out = {}
   var key
   for (key in DEFAULTS) {
     var fallback = THEME_RAIN_SETTINGS.indexOf(key) !== -1 && theme[key] !== undefined ? theme[key] : DEFAULTS[key]
-    out[key] = pick(userSettings, ownFile, key, fallback)
+    out[key] = pick(userSettings, key, fallback)
   }
-  for (key in colorDefaults) {
-    var colorFallback = !paletteSettings && theme[key] !== undefined ? theme[key] : colorDefaults[key]
-    out[key] = pick(userSettings, paletteSettings, key, colorFallback)
+  if (preset) {
+    out.color = preset.groups[0][0]
+    out.tail_colors = preset.groups.map(function (g) { return g.join(", ") }).join(" | ")
+    out.head_color = preset.head
+    out.background_color = preset.background
+  } else {
+    for (key in THEME_COLORS) out[key] = theme[key] !== undefined ? theme[key] : THEME_COLORS[key]
   }
   return out
 }
@@ -112,7 +105,8 @@ function merge(userSettings, paletteSettings, paletteSource, themeRain) {
 // A theme can ship its own rain defaults as extra keys in its colors.toml:
 //   matrix_head_color, matrix_color, matrix_tail_colors, matrix_background_color,
 //   matrix_tail_fade, matrix_tail_hue_shift
-// Your saved palette and your settings still win over them.
+// They apply with Omarchy Theme; your settings.json still wins for fade
+// and hue shift.
 var THEME_RAIN_SETTINGS = ["tail_fade", "tail_hue_shift"]
 var THEME_RAIN_KEYS = ["head_color", "color", "tail_colors", "background_color"].concat(THEME_RAIN_SETTINGS)
 
@@ -127,9 +121,8 @@ function themeRainDefaults(themeColors) {
   return out
 }
 
-function pick(userSettings, paletteSettings, key, fallback) {
+function pick(userSettings, key, fallback) {
   var value = lookup(userSettings, key)
-  if (value === undefined) value = lookup(paletteSettings, key)
   return value === undefined ? fallback : value
 }
 
@@ -216,9 +209,10 @@ function boldLevel(value) {
   return 0
 }
 
-// Palette slots 8.. hold the tail colors; the shader has 20 slots in all.
+// Palette slots 8.. hold the tail colors; the shader has 32 slots in all
+// (a cell's color byte has 5 bits for the slot).
 var TAIL_SLOT = 8
-var MAX_TAIL_COLORS = 12
+var MAX_TAIL_COLORS = 24
 
 // tail_colors: hue groups separated by "|", shades within a group by ",".
 // Each stream picks one group and each of its glyphs a random shade from it,
@@ -254,9 +248,12 @@ function tailGroups(groups) {
 }
 
 // Everything the renderer needs, typed and clamped.
-function resolve(userSettings, paletteSettings, paletteSource, themeRain) {
-  var s = merge(userSettings, paletteSettings, paletteSource, themeRain)
+// preset: the chosen color theme (presets.js find()), null for Omarchy Theme.
+function resolve(userSettings, themeRain, preset) {
+  var s = merge(userSettings, themeRain, preset)
   return {
+    colorTheme: preset ? preset.id : "omarchy",
+    columnHue: !!(preset && preset.columnHue),
     updateDelay: number(s.update_delay, DEFAULTS.update_delay, 0, 30),
     asynchronous: bool(s.asynchronous, false),
     boldLevel: boldLevel(s.bold),
@@ -289,16 +286,6 @@ function resolve(userSettings, paletteSettings, paletteSource, themeRain) {
     screensaverDismissOnMouse: bool(s.screensaver_dismiss_on_mouse, true),
     raw: s
   }
-}
-
-// Where a theme's palette comes from: your saved palette for that theme, if
-// you've saved one (Modify Color Palette); otherwise the theme's own colors
-// (its matrix_* keys in colors.toml if it has them, see themeRainDefaults).
-// A list, so ThemeSource can watch every candidate the same way.
-function paletteCandidates(home, themeName) {
-  return [
-    { source: "custom", path: themeName ? home + "/.config/omarchy/matrix-screens/" + themeName + ".toml" : "" }
-  ]
 }
 
 // The arguments bin/matrix-screens tile takes for this palette: background,

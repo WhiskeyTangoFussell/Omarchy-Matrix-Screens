@@ -54,6 +54,9 @@ Item {
   // sweeps through from its head to its oldest cell, blended smoothly.
   // 0 = off. Works best with one shade per group, listed in hue order.
   property real tailHueShift: 0
+  // Each new stream takes its tail group from its column, sweeping slowly
+  // over time (the Rainbow color theme) instead of a random one.
+  property bool columnHue: false
   readonly property int tailColorCount: {
     var n = 0
     for (var g = 0; g < tailGroups.length; g++) n += tailGroups[g].length
@@ -132,7 +135,8 @@ Item {
     charset: charset,
     tailGroups: tailGroups,
     tailFade: tailFade,
-    tailHueShift: tailHueShift
+    tailHueShift: tailHueShift,
+    columnHue: columnHue
   })
 
   property var engine: null
@@ -380,6 +384,9 @@ Item {
     property matrix4x4 paletteC: root.paletteMatrix(8)
     property matrix4x4 paletteD: root.paletteMatrix(12)
     property matrix4x4 paletteE: root.paletteMatrix(16)
+    property matrix4x4 paletteF: root.paletteMatrix(20)
+    property matrix4x4 paletteG: root.paletteMatrix(24)
+    property matrix4x4 paletteH: root.paletteMatrix(28)
     property real tailCount: root.tailColorCount
     property var stateTex: stateCanvas
     property var atlasTex: atlasCanvas

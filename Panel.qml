@@ -4,12 +4,11 @@ import Quickshell
 import Quickshell.Io
 import qs.Commons
 import qs.Ui
-import "colors.js" as Colors
 
 // Bar entry for Matrix Screens: a matrix glyph and a panel with a live
 // preview, one switch each for the background, the screensaver and the lock
-// screen, and a Customize section (collapsed by default) with the color
-// editor. Left click opens the panel, right click starts the screensaver
+// screen, and two collapsible sections: Customize Text & Display and
+// Color Theme. Left click opens the panel, right click starts the screensaver
 // now.
 //
 // The panel can't reach the service object: the manifest makes the service
@@ -95,7 +94,7 @@ Panel {
   readonly property color dim: Qt.darker(fg, 1.4)
 
   // Keyboard cursor over the rows below.
-  readonly property var rows: ["background", "screensaver", "lock", "text", "palette"]
+  readonly property var rows: ["background", "screensaver", "lock", "text", "theme"]
   property int cursor: -1
 
   // Either editor section is open: the preview shows the unsaved draft.
@@ -106,7 +105,7 @@ Panel {
     else if (name === "screensaver") rain.setSetting("screensaver", !screensaverOn)
     else if (name === "lock") rain.setSetting("lock_screen", !lockOn)
     else if (name === "text") editor.textOpen = !editor.textOpen
-    else if (name === "palette") editor.paletteOpen = !editor.paletteOpen
+    else if (name === "theme") editor.themeOpen = !editor.themeOpen
   }
 
   function startScreensaver() {
@@ -115,15 +114,8 @@ Panel {
     startTimer.restart()
   }
 
-  function editColors() {
-    root.close()
-    Quickshell.execDetached(["bash", "-c", "f=$(\"$1\" customize) && omarchy-launch-editor \"$f\"", "matrix-screens", rain.cli])
-  }
-
   function paletteLabel() {
-    var source = rain.paletteSource
-    var name = rain.themeName
-    return name + (source === "custom" ? " · your colors" : " · theme colors")
+    return rain.themeName + " · " + rain.colorThemeLabel
   }
 
   Timer {
@@ -139,7 +131,7 @@ Panel {
       // Unsaved edits are dropped when the panel closes.
       if (customizing) editor.revert()
       editor.textOpen = false
-      editor.paletteOpen = false
+      editor.themeOpen = false
     }
   }
 
@@ -149,7 +141,7 @@ Panel {
     target: "matrixscreens-panel"
 
     function customize(): void {
-      editor.paletteOpen = true
+      editor.themeOpen = true
       root.open()
     }
   }
@@ -184,7 +176,7 @@ Panel {
     PanelKeyCatcher {
       id: keyCatcher
       anchors.fill: parent
-      blocked: editor.hexFocused || editor.dropdownOpen
+      blocked: editor.dropdownOpen
       onMoveRequested: function (dx, dy) {
         var step = dy !== 0 ? dy : dx
         if (root.cursor < 0) root.cursor = 0
@@ -234,7 +226,7 @@ Panel {
             id: preview
             width: parent.width
             height: Math.round(width * 9 / 16)
-            color: root.customizing ? editor.draft.background : root.rain.backgroundColor
+            color: root.customizing ? editor.previewColors.background : root.rain.backgroundColor
             radius: Style.cornerRadius
             clip: true
             border.width: 1
@@ -250,8 +242,9 @@ Panel {
                   rain: root.rain
                   running: root.opened
                   start: "full"
-                  rainPalette: root.customizing ? Colors.previewPalette(editor.draft) : root.rain.palette
-                  tailGroups: root.customizing ? Colors.previewTailGroups(editor.draft) : root.rain.tailGroups
+                  rainPalette: root.customizing ? editor.previewColors.palette : root.rain.palette
+                  tailGroups: root.customizing ? editor.previewColors.tailGroups : root.rain.tailGroups
+                  columnHue: root.customizing ? editor.previewColors.columnHue : root.rain.config.columnHue
                   tailFade: root.customizing ? editor.draft.fade : root.rain.config.tailFade
                   tailHueShift: root.customizing ? editor.draft.shift : root.rain.config.tailHueShift
                   updateDelay: root.customizing ? editor.draftDelay : root.rain.effectiveUpdateDelay
@@ -340,19 +333,18 @@ Panel {
 
         PanelSeparator { foreground: root.fg }
 
-        // ---------- Customize Text & Display, Modify Color Palette ----------
+        // ---------- Customize Text & Display, Color Theme ----------
         // (both collapsed by default; their headers live in ColorEditor)
         ColorEditor {
           id: editor
           width: parent.width
           rain: root.rain
           textCursor: root.cursor === 3
-          paletteCursor: root.cursor === 4
+          themeCursor: root.cursor === 4
           onHeaderHovered: function (which) { root.cursor = 3 + which }
           scrollTarget: scrollArea.contentItem
           foreground: root.fg
           fontFamily: root.fontFamily
-          onEditManually: root.editColors()
         }
       }
       }

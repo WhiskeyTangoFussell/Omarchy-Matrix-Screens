@@ -4,16 +4,14 @@ import QtQuick
 import qs.Commons
 import qs.Ui
 import "colors.js" as Colors
+import "presets.js" as Presets
 
-// The color editor in the bar panel's Customize section. It edits a draft of
-// the active theme's rain colors; the panel's preview shows the draft while
-// the section is open. Save writes your custom palette file
-// (~/.config/omarchy/matrix-screens/<theme>.toml), which wins over every
-// other palette.
-//
-// Click a swatch to pick it, then choose its color in the picker, type a hex
-// value or click one of the theme's colors. Right-click a tail swatch to
-// remove it.
+// The bar panel's two collapsible sections: Customize Text & Display
+// (typeface, size, fade, hue shift, speed) and Color Theme (the rain's
+// colors: the active Omarchy theme's own, or one of the presets the Windows
+// and macOS versions have). Both edit a draft; the panel's preview shows it
+// while a section is open, and each section's save icon writes it to the
+// plugin's settings.json, for every theme.
 Column {
   id: root
 
@@ -23,13 +21,12 @@ Column {
   property color foreground: Color.foreground
   property string fontFamily: Style.font.family
 
-  property var draft: ({ head: "#ffffff", background: "#000000", groups: [["#00ff00"]], fade: 0, shift: 0 })
+  // Tail fade and hue shift (shown with text and display).
+  property var draft: ({ fade: 0, shift: 0 })
   property var savedDraft: draft
-  property string selectedSlot: "g0s0"
-  // The picker's position; kept apart from the hex so a grey keeps its hue.
-  property real hue: 0
-  property real sat: 0
-  property real val: 1
+  // The color theme: a presets.js id, "omarchy" for the theme's own colors.
+  property string draftTheme: Presets.OMARCHY
+  property string savedTheme: Presets.OMARCHY
 
   // Speed and typeface: shared by every theme, saved in the plugin's
   // settings.json. update_delay is ms per step / 10; "" = Omarchy's font.
@@ -47,52 +44,35 @@ Column {
   property var monoFamilies: []
 
   readonly property bool settingsDirty: draftDelay !== savedDelay || draftFont !== savedFont || draftSize !== savedSize
-  readonly property bool dirty: textDirty || paletteDirty
+  readonly property bool dirty: textDirty || themeDirty
 
   // The two collapsible sections; both start collapsed.
   property bool textOpen: false
-  property bool paletteOpen: false
-  readonly property bool anyOpen: textOpen || paletteOpen
+  property bool themeOpen: false
+  readonly property bool anyOpen: textOpen || themeOpen
   // Keyboard cursor on a section header (set by the panel).
   property bool textCursor: false
-  property bool paletteCursor: false
+  property bool themeCursor: false
   signal headerHovered(int which)
-  // Which section has unsaved edits: fade and hue shift are shown with text
-  // and display, though they are saved with the colors.
+  // Which section has unsaved edits.
   readonly property bool textDirty: settingsDirty || draft.fade !== savedDraft.fade || draft.shift !== savedDraft.shift
-  readonly property bool paletteDirty: JSON.stringify([draft.head, draft.background, draft.groups])
-    !== JSON.stringify([savedDraft.head, savedDraft.background, savedDraft.groups])
+  readonly property bool themeDirty: draftTheme !== savedTheme
+  // What the preview draws for the draft color theme: { palette,
+  // tailGroups, background, columnHue }.
+  readonly property var previewColors: rain ? rain.previewFor(draftTheme)
+    : ({ palette: [], tailGroups: [], background: "#000000", columnHue: false })
   // What the preview draws while customizing.
   readonly property string previewFont: draftFont.length > 0 ? draftFont : (rain ? rain.systemFontFamily : "monospace")
-  readonly property bool hexFocused: hexField.activeFocus
-  readonly property string selectedHex: Colors.colorAt(draft, selectedSlot)
-  readonly property int colorCount: Colors.colorCount(draft)
   readonly property color dim: Qt.darker(foreground, 1.4)
   readonly property color line: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.35)
-  readonly property int swatch: 28
+  readonly property int swatch: 16
   readonly property color unsavedRed: "#ff3b30"
-
-  signal editManually()
 
   spacing: Style.space(10)
 
-  // The theme's own colors, as quick picks.
-  readonly property var themeSwatches: {
-    var c = rain ? rain.themeColors || {} : {}
-    var order = ["foreground", "accent", "red", "orange", "yellow", "green", "cyan", "blue", "magenta",
-      "bright_red", "bright_yellow", "bright_green", "bright_cyan", "bright_blue", "bright_magenta",
-      "bright_foreground", "muted", "background"]
-    var out = []
-    for (var i = 0; i < order.length; i++) {
-      var hex = Colors.normalizeHex(c[order[i]])
-      if (hex && out.indexOf(hex) === -1) out.push(hex)
-    }
-    return out
-  }
-
   // Reload from what the rain draws now, unless there are unsaved edits.
   readonly property string sourceKey: rain
-    ? JSON.stringify([rain.palette, String(rain.backgroundColor), rain.config.tailFade, rain.config.tailHueShift])
+    ? JSON.stringify([rain.colorTheme, rain.config.tailFade, rain.config.tailHueShift])
     : ""
   onSourceKeyChanged: load()
 
@@ -137,83 +117,25 @@ Column {
   // except for a section with unsaved edits, which keeps them.
   function load() {
     if (!rain) return
-    var d = Colors.draftFrom(rain.config, rain.palette, rain.backgroundColor)
-    var next = Colors.copy(draft)
-    if (!paletteDirty) {
-      next.head = d.head
-      next.background = d.background
-      next.groups = d.groups
-    }
-    if (!textDirty) {
-      next.fade = d.fade
-      next.shift = d.shift
-    }
+    var d = { fade: Number(rain.config.tailFade) || 0, shift: Number(rain.config.tailHueShift) || 0 }
+    if (!themeDirty) draftTheme = rain.colorTheme
+    savedTheme = rain.colorTheme
+    var keepText = textDirty
     savedDraft = d
-    draft = next
-    select(Colors.colorAt(draft, selectedSlot) ? selectedSlot : "g0s0")
+    if (!keepText) draft = Colors.copy(d)
   }
 
-  function select(slot) {
-    selectedSlot = slot
-    var hsv = Colors.hexToHsv(Colors.colorAt(draft, slot))
-    if (hsv.s > 0 && hsv.v > 0) hue = hsv.h
-    sat = hsv.s
-    val = hsv.v
-    hexField.text = Colors.colorAt(draft, slot)
-  }
-
-  function setSelected(hex, fromPicker) {
-    var value = Colors.normalizeHex(hex)
-    if (!value) return
-    draft = Colors.withColor(draft, selectedSlot, value)
-    if (!fromPicker) select(selectedSlot)
-    else hexField.text = value
-  }
-
-  function pick() { setSelected(Colors.hsvToHex(hue, sat, val), true) }
-
-  function addShade(group) {
-    draft = Colors.withShadeAdded(draft, group)
-    select("g" + group + "s" + (draft.groups[group].length - 1))
-  }
-
-  function removeShade(group, shade) {
-    draft = Colors.withShadeRemoved(draft, group, shade)
-    if (!Colors.colorAt(draft, selectedSlot)) select("g0s0")
-  }
-
-  function addGroup() {
-    draft = Colors.withGroupAdded(draft)
-    select("g" + (draft.groups.length - 1) + "s0")
-  }
-
-  // Colors go to this theme's palette file (only when they changed, so a
-  // speed or font change doesn't freeze the theme's colors); speed and font
-  // to the plugin's settings.json, for every theme. The same speed on
-  // battery, so the rain doesn't change pace when unplugged.
   // ---- per section --------------------------------------------------------
   //
-  // Text & display (typeface, size, fade, hue shift, speed) is saved in the
-  // plugin's settings.json and applies to every theme. The color palette
-  // is saved in this theme's custom palette file.
-
-  function writeColors(d) {
-    var text = Colors.serialize(d, rain.themeName, rain.customPaletteText)
-    writer.command = ["bash", "-c",
-      "mkdir -p \"$(dirname \"$1\")\" && printf '%s' \"$2\" >\"$1.tmp\" && mv -f \"$1.tmp\" \"$1\"",
-      "matrix-screens", rain.customPalettePath, text]
-    writer.running = true
-  }
+  // Both sections save to the plugin's settings.json and apply to every
+  // theme.
 
   function saveText() {
     if (!rain || !textDirty) return
     savedDelay = draftDelay
     savedFont = draftFont
     savedSize = draftSize
-    var saved = Colors.copy(savedDraft)
-    saved.fade = draft.fade
-    saved.shift = draft.shift
-    savedDraft = saved
+    savedDraft = Colors.copy(draft)
     // The same speed on battery, so the rain doesn't change pace unplugged.
     rain.setSetting("update_delay", draftDelay)
     rain.setSetting("battery_update_delay", draftDelay)
@@ -227,10 +149,7 @@ Column {
     draftDelay = savedDelay
     draftFont = savedFont
     draftSize = savedSize
-    var d = Colors.copy(draft)
-    d.fade = savedDraft.fade
-    d.shift = savedDraft.shift
-    draft = d
+    draft = Colors.copy(savedDraft)
   }
 
   // Back to the plugin defaults: removed keys fall back to them.
@@ -242,75 +161,36 @@ Column {
     for (var i = 0; i < keys.length; i++) rain.setSetting(keys[i], undefined)
   }
 
-  function savePalette() {
-    if (!rain || !paletteDirty) return
-    var saved = Colors.copy(draft)
-    saved.fade = savedDraft.fade
-    saved.shift = savedDraft.shift
-    savedDraft = saved
-    writeColors(draft)
+  function saveTheme() {
+    if (!rain || !themeDirty) return
+    savedTheme = draftTheme
+    rain.setSetting("color_theme", draftTheme === Presets.OMARCHY ? undefined : draftTheme)
   }
 
-  function undoPalette() {
-    var d = Colors.copy(savedDraft)
-    d.fade = draft.fade
-    d.shift = draft.shift
-    draft = d
-    select(Colors.colorAt(draft, selectedSlot) ? selectedSlot : "g0s0")
-  }
+  function undoTheme() { draftTheme = savedTheme }
 
-  // Back to the applied theme's own rain colors: delete your custom palette
-  // file; the editor reloads with the theme's own colors.
-  function resetPalette() {
+  // Back to the active Omarchy theme's own colors.
+  function resetTheme() {
     if (!rain) return
-    undoPalette()
-    if (!hasCustom) return
-    writer.command = ["rm", "-f", rain.customPalettePath]
-    writer.running = true
+    draftTheme = Presets.OMARCHY
+    if (savedTheme === Presets.OMARCHY && !hasThemeSetting) return
+    savedTheme = Presets.OMARCHY
+    rain.setSetting("color_theme", undefined)
   }
 
   // ---- both sections (dropping unsaved edits when the panel closes) ---------
 
   function revert() {
     undoText()
-    undoPalette()
+    undoTheme()
   }
 
-  readonly property bool hasCustom: !!rain && rain.paletteSource === "custom"
+  readonly property bool hasThemeSetting: !!rain && !!rain.userSettings && rain.userSettings.color_theme !== undefined
   // Speed or font set in settings.json (the defaults live in the plugin).
   readonly property bool hasCustomSettings: !!rain && !!rain.userSettings
     && (rain.userSettings.update_delay !== undefined || rain.userSettings.battery_update_delay !== undefined
       || rain.userSettings.font_family !== undefined || rain.userSettings.font_size !== undefined
       || rain.userSettings.tail_fade !== undefined || rain.userSettings.tail_hue_shift !== undefined)
-
-  // A file that didn't exist before isn't being watched yet, so look again
-  // once it's written (or removed).
-  Process {
-    id: writer
-    onExited: if (root.rain) root.rain.reloadPalette()
-  }
-
-  component Swatch: Rectangle {
-    id: sw
-    property string slot: ""
-    property string hex: Colors.colorAt(root.draft, slot)
-    signal removeRequested()
-    width: root.swatch
-    height: root.swatch
-    radius: Style.cornerRadius > 0 ? 4 : 0
-    color: hex || "transparent"
-    border.width: root.selectedSlot === slot ? 3 : 1
-    border.color: root.selectedSlot === slot ? Color.accent : root.line
-    MouseArea {
-      anchors.fill: parent
-      acceptedButtons: Qt.LeftButton | Qt.RightButton
-      cursorShape: Qt.PointingHandCursor
-      onClicked: function (mouse) {
-        if (mouse.button === Qt.RightButton) sw.removeRequested()
-        else root.select(sw.slot)
-      }
-    }
-  }
 
   // A collapsible section header: chevron and title on the left; save, undo
   // and reset icons for just that section on the right, bright red while
@@ -528,270 +408,73 @@ Column {
   }
 
   SectionHeader {
-    title: "Modify Color Palette"
-    expanded: root.paletteOpen
-    hasCursor: root.paletteCursor
-    unsaved: root.paletteDirty
-    canReset: root.hasCustom
-    resetTip: "Back to the theme's own colors"
-    onToggled: root.paletteOpen = !root.paletteOpen
+    title: "Color Theme"
+    expanded: root.themeOpen
+    hasCursor: root.themeCursor
+    unsaved: root.themeDirty
+    canReset: root.savedTheme !== Presets.OMARCHY
+    resetTip: "Back to the Omarchy theme's own colors"
+    onToggled: root.themeOpen = !root.themeOpen
     onHoveredHeader: root.headerHovered(1)
-    onSaveClicked: root.savePalette()
-    onUndoClicked: root.undoPalette()
-    onResetClicked: root.resetPalette()
+    onSaveClicked: root.saveTheme()
+    onUndoClicked: root.undoTheme()
+    onResetClicked: root.resetTheme()
   }
 
   Column {
-    id: paletteSection
+    id: themeSection
     width: parent.width
     spacing: root.spacing
-    visible: root.paletteOpen
+    visible: root.themeOpen
 
     Text {
       width: parent.width
       wrapMode: Text.WordWrap
-      text: "Color settings are saved for this theme only"
+      text: root.draftTheme === Presets.OMARCHY
+        ? "Colors follow the active Omarchy theme (" + (root.rain ? root.rain.themeName : "") + ")"
+        : "The same colors on every Omarchy theme"
       color: root.dim
       font.family: root.fontFamily
       font.pixelSize: Style.font.caption
     }
 
-    // ---------- head and background ----------
-    Row {
-      spacing: Style.space(18)
-      Column {
-        spacing: 4
-        Label { text: "HEAD" }
-        Swatch { slot: "head" }
-      }
-      Column {
-        spacing: 4
-        Label { text: "BACKGROUND" }
-        Swatch { slot: "background" }
-      }
-    }
-
-    // ---------- tails ----------
-    Column {
+    SearchableDropdown {
+      id: themeDropdown
       width: parent.width
-      spacing: 6
-
-      Label { text: "TAILS  " + root.colorCount + "/12" }
-
-      // One chip per hue group, wrapping across the width.
-      Flow {
-        width: parent.width
-        spacing: 8
-
-      Repeater {
-        model: root.draft.groups.length
-
-        Rectangle {
-          id: groupChip
-          required property int index
-          width: groupRow.implicitWidth + 10
-          height: groupRow.implicitHeight + 8
-          color: "transparent"
-          radius: Style.cornerRadius > 0 ? 6 : 0
-          border.width: 1
-          border.color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.15)
-
-        Row {
-          id: groupRow
-          readonly property int index: groupChip.index
-          anchors.centerIn: parent
-          spacing: 4
-          Text {
-            width: 12
-            anchors.verticalCenter: parent.verticalCenter
-            text: String(groupRow.index + 1)
-            color: root.dim
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.bodySmall
-          }
-          Repeater {
-            model: root.draft.groups[groupRow.index] ? root.draft.groups[groupRow.index].length : 0
-            Swatch {
-              required property int index
-              slot: "g" + groupRow.index + "s" + index
-              onRemoveRequested: root.removeShade(groupRow.index, index)
-            }
-          }
-          Button {
-            anchors.verticalCenter: parent.verticalCenter
-            text: "+"
-            visible: root.colorCount < 12
-            foreground: root.foreground
-            fontFamily: root.fontFamily
-            fontSize: Style.font.bodySmall
-            onClicked: root.addShade(groupRow.index)
-          }
-        }
-        }
-      }
-      }
-
-      Row {
-        spacing: Style.space(10)
-        Button {
-          text: "Add group"
-          iconText: "\u{F0415}"
-          visible: root.colorCount < 12
-          foreground: root.foreground
-          fontFamily: root.fontFamily
-          fontSize: Style.font.bodySmall
-          onClicked: root.addGroup()
-        }
-        Text {
-          anchors.verticalCenter: parent.verticalCenter
-          text: "Right-click a color to remove it"
-          color: root.dim
-          font.family: root.fontFamily
-          font.pixelSize: Style.font.caption
-        }
-      }
+      showLabel: false
+      value: root.draftTheme
+      options: Presets.options()
+      placeholderText: "Search color themes..."
+      foreground: root.foreground
+      fontFamily: root.fontFamily
+      onChanged: function (v) { root.draftTheme = v }
     }
 
-    // ---------- picker ----------
-    Row {
-      width: parent.width
-      spacing: 10
-
-      // Saturation left to right, brightness bottom to top.
-      Rectangle {
-        id: svSquare
-        width: parent.width - hueBar.width - parent.spacing
-        height: 130
-        color: Colors.hsvToHex(root.hue, 1, 1)
-        Rectangle {
-          anchors.fill: parent
-          gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: "#ffffffff" }
-            GradientStop { position: 1; color: "#00ffffff" }
-          }
-        }
-        Rectangle {
-          anchors.fill: parent
-          gradient: Gradient {
-            GradientStop { position: 0; color: "#00000000" }
-            GradientStop { position: 1; color: "#ff000000" }
-          }
-        }
-        Rectangle {
-          x: root.sat * svSquare.width - 7
-          y: (1 - root.val) * svSquare.height - 7
-          width: 14
-          height: 14
-          radius: 7
-          color: "transparent"
-          border.width: 2
-          border.color: root.val > 0.5 ? "black" : "white"
-        }
-        MouseArea {
-          anchors.fill: parent
-          function at(mouse) {
-            root.sat = Math.max(0, Math.min(1, mouse.x / width))
-            root.val = Math.max(0, Math.min(1, 1 - mouse.y / height))
-            root.pick()
-          }
-          onPressed: function (mouse) { at(mouse) }
-          onPositionChanged: function (mouse) { if (pressed) at(mouse) }
-        }
-      }
-
-      Rectangle {
-        id: hueBar
-        width: 20
-        height: svSquare.height
-        gradient: Gradient {
-          GradientStop { position: 0.000; color: "#ff0000" }
-          GradientStop { position: 0.167; color: "#ffff00" }
-          GradientStop { position: 0.333; color: "#00ff00" }
-          GradientStop { position: 0.500; color: "#00ffff" }
-          GradientStop { position: 0.667; color: "#0000ff" }
-          GradientStop { position: 0.833; color: "#ff00ff" }
-          GradientStop { position: 1.000; color: "#ff0000" }
-        }
-        Rectangle {
-          y: root.hue / 360 * hueBar.height - 2
-          width: parent.width
-          height: 4
-          color: "white"
-          border.width: 1
-          border.color: "black"
-        }
-        MouseArea {
-          anchors.fill: parent
-          function at(mouse) {
-            root.hue = Math.max(0, Math.min(359.9, mouse.y / height * 360))
-            root.pick()
-          }
-          onPressed: function (mouse) { at(mouse) }
-          onPositionChanged: function (mouse) { if (pressed) at(mouse) }
-        }
-      }
-    }
-
-    Row {
-      spacing: 10
-      Rectangle {
-        width: 36
-        height: hexField.height
-        color: root.selectedHex || "transparent"
-        border.width: 1
-        border.color: root.line
-      }
-      TextField {
-        id: hexField
-        width: 130
-        foreground: root.foreground
-        font.family: root.fontFamily
-        font.pixelSize: Style.font.body
-        onAccepted: root.setSelected(text, false)
-        onTextEdited: if (Colors.normalizeHex(text) && text.length >= 7) root.setSelected(text, true)
-      }
-    }
-
-    Label { text: "THEME COLORS" }
+    // The draft's colors: the head, then every tail color.
+    Label { text: "COLORS" }
     Flow {
       width: parent.width
-      spacing: 4
+      spacing: 3
       Repeater {
-        model: root.themeSwatches
+        model: {
+          var p = root.previewColors.palette || []
+          var out = p.length > 0 ? [p[0]] : []
+          return out.concat(p.slice(8))
+        }
         Rectangle {
           required property string modelData
-          width: 24
-          height: 24
+          width: root.swatch
+          height: root.swatch
+          radius: Style.cornerRadius > 0 ? 3 : 0
           color: modelData
           border.width: 1
           border.color: root.line
-          MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.setSelected(parent.modelData, false)
-          }
         }
       }
     }
   }
 
-  PanelSeparator {
-    visible: root.paletteOpen
-    foreground: root.foreground
-  }
-
-  Button {
-    visible: root.paletteOpen
-    text: "Manually Edit Color Configuration"
-    iconText: "\u{F03EB}"
-    foreground: root.foreground
-    fontFamily: root.fontFamily
-    fontSize: Style.font.bodySmall
-    onClicked: root.editManually()
-  }
-
-  readonly property bool dropdownOpen: fontDropdown.popupOpen
+  readonly property bool dropdownOpen: fontDropdown.popupOpen || themeDropdown.popupOpen
 
   Component.onCompleted: {
     load()

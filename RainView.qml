@@ -18,6 +18,7 @@ MatrixScreen {
   tailGroups: rain.tailGroups
   tailFade: rain.config.tailFade
   tailHueShift: rain.config.tailHueShift
+  columnHue: rain.config.columnHue
   start: rain.config.start
   rainOpacity: rain.config.opacity
   fontFamily: rain.fontFamily
