@@ -336,7 +336,6 @@ Panel {
           rain: root.rain
           textCursor: root.cursor === 3
           onHeaderHovered: root.cursor = 3
-          scrollTarget: scrollArea.contentItem
           foreground: root.fg
           fontFamily: root.fontFamily
         }

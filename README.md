@@ -61,7 +61,7 @@ Under the preview is the color theme dropdown; below the switches is the collaps
   | Setting | Default | |
   |---|---|---|
   | Font | Caskaydia Cove (bundled) | any installed monospace font, or Omarchy's; named fonts are drawn bold |
-  | Size | 16 px | 8–48 |
+  | Size | 3 | 1–5: 12, 14, 16, 18 or 20 px |
   | Characters | Classic | Classic (printable ASCII), Hexadecimal, Binary, Unicode (world letters and katakana), Katakana, Katakana (Combined), (Enhanced: mirrored too), (Film: mirrored katakana, digits and symbols) |
   | Speed | 4 | 1–4: 3 to about 7 rows a second |
   | Variance | Medium | trail length, how much streams differ in speed and length, and how often characters change. Low: trails about 21% of the screen height, all the same speed and length, each character changing about every 6.7 s. Medium: about 28%, up to +300% faster and ±100% long, every 4 s. High: about 35%, up to +600% faster and ±200% long, every 2.9 s |
@@ -101,7 +101,7 @@ Settings live in the plugin's own file, `~/.config/omarchy/matrix-screens/settin
 | `background_on`, `screensaver` | as left, `false` | the switches; `background_on` is kept across theme switches |
 | `color_theme` | `"omarchy"` | `"omarchy"` (the theme's own colors) or a color theme: `tokyoNight`, `rainbowSpectrum`, `rainbowVivid`, `thinkpad`, `midnight`, `blackout`, `matrixGreen`, `emerald`, `lime`, `mint`, `cyan`, `iceBlue`, `azure`, `violet`, `magenta`, `pink`, `red`, `orange`, `amber`, `gold`, `white`, `rainbow` |
 | `background` | `"tile"` | `"tile"`: while a rain tile is selected; `"always"`; `"off"` |
-| `font_family`, `font_size` | Caskaydia Cove, `16` | `""` = Omarchy's font |
+| `font_family`, `font_size` | Caskaydia Cove, `16` | `""` = Omarchy's font; `12`, `14`, `16`, `18` or `20` (shown as 1–5), other sizes round to one |
 | `glyph_style` | `"classic"` | `classic`, `hex`, `binary`, `unicode`, `katakana`, `mixed`, `katakanaEnhanced`, `katakanaFilm` |
 | `speed`, `variance` | `4`, `"medium"` | 1–4; `low`, `medium`, `high` |
 | `density` | `4` | `2`, `3`, `4` or `5` (shown as 1–4); other values round to one |

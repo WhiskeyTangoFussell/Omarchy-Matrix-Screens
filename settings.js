@@ -18,6 +18,7 @@ var DEFAULTS = {
   color_theme: "omarchy",
   // "" = Omarchy's monospace font.
   font_family: "CaskaydiaCove Nerd Font Mono",
+  // One of SIZE_LEVELS.
   font_size: 16,
   glyph_style: "classic",
   // 1-4.
@@ -50,6 +51,16 @@ var DEFAULTS = {
 var DISPLAY_KEYS = ["font_family", "font_size", "glyph_style", "speed", "variance", "density"]
 
 var SPEED_RANGE = [1, 4]
+
+// Font size steps in pixels (the panel labels them 1-5); other values round
+// to the nearest one.
+var SIZE_LEVELS = [12, 14, 16, 18, 20]
+
+function nearestLevel(value, levels) {
+  var best = levels[0]
+  for (var i = 1; i < levels.length; i++) if (Math.abs(levels[i] - value) < Math.abs(best - value)) best = levels[i]
+  return best
+}
 
 // Density steps (the panel labels them 1-4); other values round to one.
 var DENSITY_LEVELS = [2, 3, 4, 5]
@@ -261,7 +272,7 @@ function resolve(userSettings, themeRain, preset) {
   return {
     colorTheme: preset ? preset.id : "omarchy",
     fontFamily: String(s.font_family === undefined || s.font_family === null ? "" : s.font_family).trim(),
-    fontSize: Math.round(number(s.font_size, DEFAULTS.font_size, 8, 48)),
+    fontSize: nearestLevel(number(s.font_size, DEFAULTS.font_size, 0, 1000), SIZE_LEVELS),
     glyphStyle: String(s.glyph_style || DEFAULTS.glyph_style),
     speed: Math.round(number(s.speed, DEFAULTS.speed, SPEED_RANGE[0], SPEED_RANGE[1])),
     variance: variance,

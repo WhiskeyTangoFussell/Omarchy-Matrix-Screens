@@ -60,7 +60,8 @@ test("resolve types and clamps every knob", () => {
   assert.equal(r.density, 2)             // 2-5
   assert.equal(S.resolve({ density: 3.5 }, null, null).density, 4)
   assert.equal(S.resolve({ density: 3.4 }, null, null).density, 3)
-  assert.equal(r.fontSize, 48)
+  assert.equal(r.fontSize, 20)         // 12-20 in steps of 2
+  assert.deepEqual([8, 13, 15, 17.5, 19, 24].map(v => S.resolve({ font_size: v }, null, null).fontSize), [12, 12, 14, 18, 18, 20])
   assert.equal(r.opacity, 1)
   assert.equal(r.onBattery, "pause")
   assert.equal(r.variance, "medium")   // not a level

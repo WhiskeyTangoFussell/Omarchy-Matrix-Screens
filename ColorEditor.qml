@@ -15,8 +15,6 @@ Column {
   id: root
 
   required property var rain
-  // The panel's scrolling Flickable; the sliders hand wheel scrolls to it.
-  property var scrollTarget: null
   property color foreground: Color.foreground
   property string fontFamily: Style.font.family
 
@@ -63,37 +61,6 @@ Column {
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: root.monoFamilies = Colors.monoFamilies(text)
-    }
-  }
-
-  // A labeled slider for one setting. The label follows the knob while
-  // dragging; the setting is saved when it's let go.
-  component SettingSlider: Column {
-    id: ss
-    property string label: ""
-    property string key: ""
-    property real minimum: 0
-    property real maximum: 1
-    property real step: 1
-    // Formats a value for the label.
-    property var format: function (v) { return String(v) }
-    readonly property real saved: Number(root.config[Settings.camel(key)])
-    width: parent ? parent.width : 0
-    spacing: root.spacing
-    Label { text: ss.label + "  " + ss.format(slider.dragging ? Colors.snap(slider.liveValue, ss.step) : ss.saved) }
-    NoWheelSlider {
-      id: slider
-      scrollTarget: root.scrollTarget
-      width: parent.width
-      minimum: ss.minimum
-      maximum: ss.maximum
-      step: ss.step
-      integer: ss.step >= 1
-      value: ss.saved
-      trackColor: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.2)
-      fillColor: root.foreground
-      knobColor: root.foreground
-      onReleased: function (v) { root.set(ss.key, Colors.snap(v, ss.step)) }
     }
   }
 
@@ -264,7 +231,6 @@ Column {
       }
     }
 
-    SettingSlider { label: "SIZE"; key: "font_size"; minimum: 8; maximum: 48; step: 1; format: function (v) { return v.toFixed(0) + " px" } }
 
     Label { text: "CHARACTERS" }
     Dropdown {
@@ -281,6 +247,7 @@ Column {
       }
     }
 
+    StepPicker { label: "SIZE"; key: "font_size"; values: Settings.SIZE_LEVELS; labels: ["1", "2", "3", "4", "5"] }
     StepPicker { label: "SPEED"; key: "speed"; values: [1, 2, 3, 4]; labels: ["1", "2", "3", "4"] }
     StepPicker { label: "DENSITY"; key: "density"; values: Settings.DENSITY_LEVELS; labels: ["1", "2", "3", "4"] }
     // Speed and length variance, trail length and glyph changes together

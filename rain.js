@@ -10,7 +10,6 @@
 // ---- settings ----------------------------------------------------------------
 
 // Ranges, as in MatrixSettings (settings.js holds the defaults).
-var FONT_SIZE_RANGE = [8, 48]
 var LEVEL_RANGE = [1, 10]
 var MUTATION_RANGE = [0, 10]
 // Length variance and speed spread go to twice the other versions' maximums
