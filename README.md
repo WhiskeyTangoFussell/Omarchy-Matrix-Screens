@@ -25,7 +25,7 @@ Matrix digital rain as your desktop background and screensaver, in your theme's 
 | ![The matrix icon in the bar](screenshots/01-bar-icon.png) | The bar icon. Click it for the panel; right-click to start the screensaver. |
 | ![The panel](screenshots/02-panel.png) | The panel: a live preview (click it for the full-screen screensaver), the color theme and the two switches. |
 | ![Customize Text & Display](screenshots/03-panel-text-and-display.png) | **Customize Text & Display**: font, size, characters, speed, density, trails, glyph changes, frame rate and effects. |
-| ![Color theme dropdown](screenshots/06-panel-color-theme.png) | The color theme dropdown under the preview: *Omarchy Theme* or one of the 22 color themes, with a search box. |
+| ![Color theme dropdown](screenshots/06-panel-color-theme.png) | The color theme dropdown under the preview: *Omarchy Theme* or one of the 22 color themes. |
 
 ## Installation
 
@@ -75,7 +75,7 @@ Under the preview is the color theme dropdown; below the switches is the collaps
   | Fade Trails | on | trails dim toward black |
   | Glow | on | a soft halo around each head |
   | Blend Colors Along Streams | on | multi-color themes sweep through their colors along each stream instead of one color per stream |
-- **Color theme**: pick the rain's colors from the dropdown under the preview (it has a search box). Saved in `settings.json` and used for **every theme**. *Omarchy Theme* is the default.
+- **Color theme**: pick the rain's colors from the dropdown under the preview. Saved in `settings.json` and used for **every theme**. *Omarchy Theme* is the default.
 
 ### Color themes
 

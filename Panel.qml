@@ -264,7 +264,7 @@ Panel {
 
           // The rain's colors: Omarchy Theme (the active theme's own) or
           // one of the Windows and macOS screen savers' color themes.
-          SearchableDropdown {
+          Dropdown {
             id: themeDropdown
             width: parent.width
             showLabel: false
@@ -272,7 +272,6 @@ Panel {
             // so changes from elsewhere (the command line) still show.
             value: root.rain.config.colorTheme
             options: Presets.options()
-            placeholderText: "Search color themes..."
             hasCursor: root.cursor === 0
             foreground: root.fg
             fontFamily: root.fontFamily
