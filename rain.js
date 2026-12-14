@@ -127,7 +127,9 @@ var WORLD_LETTERS = (
 function characters(style) {
   var chars
   switch (glyphStyle(style)) {
-  case "katakana": case "katakanaEnhanced": chars = HALF_WIDTH_KATAKANA.concat(DIGITS); break
+  case "katakana": chars = HALF_WIDTH_KATAKANA.concat(DIGITS); break
+  // Katakana only: each one either way round (mirrored below), no digits.
+  case "katakanaEnhanced": chars = HALF_WIDTH_KATAKANA; break
   case "mixed": chars = HALF_WIDTH_KATAKANA.concat(DIGITS, LATIN_CAPITALS, SYMBOLS); break
   case "katakanaFilm": chars = DIGITS.concat(SYMBOLS); break
   case "unicode": chars = WORLD_LETTERS.concat(HALF_WIDTH_KATAKANA, DIGITS); break

@@ -58,7 +58,7 @@ Below the preview and the two switches are the settings, always shown. Each is s
 | Setting | Default | |
 |---|---|---|
 | Theme | Omarchy Theme | the rain's colors: the active Omarchy theme's own, or one of the 22 color themes below |
-| Characters | Alphanumeric | Alphanumeric (A–Z and 0–9), Hexadecimal, Binary, Unicode (world letters and katakana), Katakana, Katakana (Combined), (Enhanced: mirrored too), (Film: mirrored katakana, digits and symbols) |
+| Characters | Alphanumeric | Alphanumeric (A–Z and 0–9), Hexadecimal, Binary, Unicode (world letters and katakana), Katakana, Katakana (Combined), (Enhanced: katakana only, each either way round), (Film: mirrored katakana, digits and symbols) |
 | Size | 3 | 1–5: 12, 14, 16, 18 or 20 px |
 | Speed | 4 | 1–4: 3 to about 7 rows a second |
 | Density | 3 | 1–4: the gap before a column's next stream, about 5.1 s, 3.3 s, 2.1 s or 1.4 s on average |

@@ -55,7 +55,7 @@ test("character sets match GlyphStyle, in menu order", () => {
   assert.deepEqual(count("binary"), [2, 0])
   assert.deepEqual(count("katakana"), [66, 0])
   assert.deepEqual(count("mixed"), [103, 0])
-  assert.deepEqual(count("katakanaEnhanced"), [66, 56])
+  assert.deepEqual(count("katakanaEnhanced"), [56, 56])     // katakana both ways, no digits
   assert.deepEqual(count("katakanaFilm"), [21, 56])
   assert.deepEqual(count("unicode"), [671, 0])
   assert.equal(R.glyphStyle("KATAKANAFILM"), "katakanaFilm")
