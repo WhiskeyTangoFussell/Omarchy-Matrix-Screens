@@ -10,17 +10,17 @@ Version 2.0.0, for Omarchy 4.6.1.
 
 - **Background and screensaver**, each switched on or off on its own. Both draw the same rain with the same font, size, speed and colors.
 - **Every theme works.** With the *Omarchy Theme* color theme the rain takes the active theme's own colors, and follows you when you switch themes.
-- **22 color themes**, the same as the author's Matrix screen savers for Windows and macOS: Tokyo Night (Neon), two Rainbow Spectrums, Thinkpad, Midnight, Blackout, an animated Rainbow and fifteen single colors.
-- **The rain of the author's Windows and macOS screen savers:** the same engine, with bright heads, fading trails, and multi-color themes blending along each stream. Plugged in, the rain runs at 60 frames a second with gliding heads and a glow around them; on battery, at 30, moving a whole row at a time, without the glow.
+- **22 color themes:** Tokyo Night (Neon), two Rainbow Spectrums, Thinkpad, Midnight, Blackout, an animated Rainbow and fifteen single colors.
+- **A GPU-drawn rain** with bright heads, fading trails, and multi-color themes blending along each stream. Plugged in, the rain runs at 60 frames a second with gliding heads and a glow around them; on battery, at 30, moving a whole row at a time, without the glow.
 - **Customize from the bar:** theme, characters (Alphanumeric, Hexadecimal, Binary, Unicode, Katakana and Everything), size, speed, density and variance, with a live preview.
 - **Bundled font:** the rain is always drawn in Caskaydia Cove Nerd Font Mono, bold, so it looks the same whatever fonts you have installed.
 - **Light on power:** the background rain stops behind fullscreen windows, under the lock and the screensaver, and while another wallpaper is selected. On battery it runs at 30 frames a second without the head glow.
 
 ## Screenshots
 
-| Tokyo Night | Spectrum | Retro-82 |
-|---|---|---|
-| ![Rain on Tokyo Night](screenshots/rain-tokyo-night.png) | ![Rain on Spectrum](screenshots/rain-spectrum.png) | ![Rain on Retro-82](screenshots/rain-retro-82.png) |
+| Tokyo Night | Retro-82 |
+|---|---|
+| ![Rain on Tokyo Night](screenshots/rain-tokyo-night.png) | ![Rain on Retro-82](screenshots/rain-retro-82.png) |
 
 | | |
 |---|---|
@@ -76,7 +76,7 @@ Below the preview and the two switches are the settings. Each is saved as soon a
 | Matrix Green, Emerald, Lime, Mint, Cyan, Ice Blue, Azure, Violet, Magenta, Pink, Red, Orange, Amber, Gold, White | One color |
 | Rainbow | The full spectrum across the screen, drifting slowly over time |
 
-All but *Omarchy Theme* are the palettes of the author's Matrix screen savers for Windows and macOS: white heads (dimmed for Midnight and Blackout) on a black background, each hue family light, medium and dark.
+All but *Omarchy Theme* have white heads (dimmed for Midnight and Blackout) on a black background, each hue family light, medium and dark.
 
 **For theme authors:** with *Omarchy Theme*, a theme can ship its own rain colors as extra keys in its `colors.toml` (Omarchy ignores keys it doesn't use). They replace the default foreground/accent/green/cyan mapping:
 
@@ -86,7 +86,7 @@ matrix_tail_colors = "#ff1f3d | #ff7a00 | #ffee00 | #00ff4c | #00e5ff | #3d4dff 
 matrix_background_color = "#0b0b12"   # optional; defaults to the theme background
 ```
 
-Colors are `#rrggbb` or any name from the theme's `colors.toml` (`accent`, `foreground`, `bright_cyan`, ...). Tail colors are hue families separated by `|`, shades within a family (light to dark) by `,`: up to 24 colors. See [Spectrum](https://github.com/WhiskeyTangoFussell/omarchy-spectrum-theme) for an example.
+Colors are `#rrggbb` or any name from the theme's `colors.toml` (`accent`, `foreground`, `bright_cyan`, ...). Tail colors are hue families separated by `|`, shades within a family (light to dark) by `,`: up to 24 colors.
 
 ## Settings
 
@@ -128,7 +128,7 @@ If a rain tile was your background, pick another one.
 
 ## How it works
 
-`rain.js` is the rain engine (setting scales, characters, stream simulation and color tables), ported from the author's Windows and macOS screen savers. `MatrixScreen.qml` sends each stream to the GPU once, when it starts (where its head is and how fast it falls), and a fragment shader moves the heads and works out every pixel's glyph, brightness, color and glow, so the CPU's share per frame is just the simulation; `RainView.qml` binds it to the settings. `Service.qml` hosts `Rain.qml`, which runs the background (bottom layer), the screensaver (overlay layer), the tiles and the IPC. `RainSettings.qml` reads `settings.json` and the theme's colors (`ThemeSource.qml`); `presets.js` holds the color themes. `Panel.qml` is the bar icon. The panel keeps its own `RainSettings` and talks to the service over IPC. `SettingsSection.qml` is the panel's settings. `bin/matrix-screens` is the command line and draws the tiles.
+`rain.js` is the rain engine (setting scales, characters, stream simulation and color tables). `MatrixScreen.qml` sends each stream to the GPU once, when it starts (where its head is and how fast it falls), and a fragment shader moves the heads and works out every pixel's glyph, brightness, color and glow, so the CPU's share per frame is just the simulation; `RainView.qml` binds it to the settings. `Service.qml` hosts `Rain.qml`, which runs the background (bottom layer), the screensaver (overlay layer), the tiles and the IPC. `RainSettings.qml` reads `settings.json` and the theme's colors (`ThemeSource.qml`); `presets.js` holds the color themes. `Panel.qml` is the bar icon. The panel keeps its own `RainSettings` and talks to the service over IPC. `SettingsSection.qml` is the panel's settings. `bin/matrix-screens` is the command line and draws the tiles.
 
 For the screensaver, the plugin takes over whenever Omarchy's own screensaver starts, so Omarchy still decides when (its idle timeout, apps that keep the screen awake, and its screensaver toggle): it notices the start through the lock file Omarchy's screensaver writes, covers the screen with the rain and closes Omarchy's. A marker process makes further launches see a screensaver already running. Any input closes the rain.
 
@@ -146,5 +146,5 @@ Copy the checkout into `~/.config/omarchy/plugins/io.github.whiskeytangofussell.
 
 GPL-3.0-or-later (see [LICENSE](LICENSE)), as required by the code it's built on:
 
-- The rain engine (`rain.js`) is ported from the author's Matrix screen savers for Windows and macOS. The renderer and settings handling come from [omatrix](https://github.com/0x1ocean/omarchy-omatrix) by 0x1ocean (GPL-3.0).
+- Parts of the settings handling (`settings.js`: reading the theme's `colors.toml` and mapping color names) come from [omatrix](https://github.com/0x1ocean/omarchy-omatrix) by 0x1ocean (GPL-3.0).
 - The fonts in `fonts/` are Caskaydia Cove Nerd Font Mono from [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts) 3.5.1, patched from Microsoft's [Cascadia Code](https://github.com/microsoft/cascadia-code), under the SIL Open Font License 1.1 ([fonts/OFL.txt](fonts/OFL.txt)).

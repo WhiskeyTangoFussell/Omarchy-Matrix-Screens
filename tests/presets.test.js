@@ -1,5 +1,5 @@
 // Run with: node --test tests/
-// The color themes: the same palettes as the author's Windows and macOS screen savers.
+// The color themes.
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const fs = require("node:fs")

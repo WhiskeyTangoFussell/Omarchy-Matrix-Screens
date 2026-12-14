@@ -1,7 +1,6 @@
 .pragma library
 
-// The rain engine, ported from the author's Matrix screen savers for
-// Windows and macOS: the setting scales, characters, stream simulation and
+// The rain engine: the setting scales, characters, stream simulation and
 // color tables. MatrixScreen.qml draws it on the GPU. Pure JS so
 // `node --test` covers it.
 
@@ -132,8 +131,8 @@ function characters(style) {
   return { characters: chars, mirrored: s === "katakana" || s === "everything" ? HALF_WIDTH_KATAKANA : [] }
 }
 
-// Horizontal pitch between columns, in glyph widths: cmatrix leaves a blank
-// terminal column between streams; 1.5 keeps that airy look.
+// Horizontal pitch between columns, in glyph widths: 1.5 leaves half a
+// glyph of space between streams.
 var COLUMN_PITCH = 1.5
 
 // ---- simulation ----------------------------------------------------------------
@@ -164,7 +163,7 @@ function create(columns, rows, s, random) {
     changedCount: 0,
     time: 0
   }
-  // Stagger the first wave so the screen fills in like cmatrix does.
+  // Stagger the first wave so the columns don't all start at once.
   var stagger = Math.max(meanSpawnInterval(s), 1.5)
   for (var c = 0; c < columns; c++) {
     sim.lanes.push([])

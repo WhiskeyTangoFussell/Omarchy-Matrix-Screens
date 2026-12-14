@@ -1,8 +1,7 @@
 .pragma library
 
 // The color themes, in menu order: "Omarchy Theme" (the active Omarchy
-// theme's own colors.toml) and then 22 palettes, the same as the author's
-// Matrix screen savers for Windows and macOS. Pure JS so `node --test`
+// theme's own colors.toml) and then 22 palettes. Pure JS so `node --test`
 // covers it.
 //
 // A preset is { id, label, kind, head, background, groups }:

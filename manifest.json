@@ -3,7 +3,7 @@
   "id": "io.github.whiskeytangofussell.matrixscreens",
   "name": "Matrix Screens",
   "version": "2.0.0",
-  "author": "Fussell",
+  "author": "WhiskeyTangoFussell",
   "license": "GPL-3.0-or-later",
   "description": "Matrix digital rain as your desktop background and screensaver, in your theme's colors or one of 22 color themes. A bar icon switches each one on or off, and its panel sets the characters, size, speed, density and variance with a live preview.",
   "kinds": [
