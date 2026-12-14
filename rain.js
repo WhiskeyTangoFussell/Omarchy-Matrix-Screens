@@ -54,15 +54,17 @@ var GLYPH_STYLES = [
   { id: "binary", label: "Binary" },
   { id: "unicode", label: "Unicode" },
   { id: "katakana", label: "Katakana" },
-  { id: "mixed", label: "Katakana (Combined)" },
-  { id: "katakanaEnhanced", label: "Katakana (Enhanced)" },
-  { id: "katakanaFilm", label: "Katakana (Film)" }
+  { id: "katakanaFilm", label: "Katakana (Film)" },
+  { id: "everything", label: "Everything" }
 ]
+
+// Earlier names: Classic (all printable ASCII) is Alphanumeric now,
+// Katakana (Enhanced) is Katakana, and Katakana (Combined) is Everything.
+var GLYPH_STYLE_ALIASES = { classic: "alphanumeric", katakanaenhanced: "katakana", mixed: "everything" }
 
 function glyphStyle(id) {
   var key = String(id === undefined || id === null ? "" : id).trim().toLowerCase()
-  // Earlier versions' Classic (all printable ASCII) is Alphanumeric now.
-  if (key === "classic") return "alphanumeric"
+  if (GLYPH_STYLE_ALIASES.hasOwnProperty(key)) return GLYPH_STYLE_ALIASES[key]
   for (var i = 0; i < GLYPH_STYLES.length; i++) if (GLYPH_STYLES[i].id.toLowerCase() === key) return GLYPH_STYLES[i].id
   return "alphanumeric"
 }
@@ -127,10 +129,11 @@ var WORLD_LETTERS = (
 function characters(style) {
   var chars
   switch (glyphStyle(style)) {
-  case "katakana": chars = HALF_WIDTH_KATAKANA.concat(DIGITS); break
   // Katakana only: each one either way round (mirrored below), no digits.
-  case "katakanaEnhanced": chars = HALF_WIDTH_KATAKANA; break
-  case "mixed": chars = HALF_WIDTH_KATAKANA.concat(DIGITS, LATIN_CAPITALS, SYMBOLS); break
+  case "katakana": chars = HALF_WIDTH_KATAKANA; break
+  // Every letter the other sets have: katakana (both ways), A-Z, 0-9 and
+  // Unicode's world letters.
+  case "everything": chars = HALF_WIDTH_KATAKANA.concat(LATIN_CAPITALS, DIGITS, WORLD_LETTERS); break
   case "katakanaFilm": chars = DIGITS.concat(SYMBOLS); break
   case "unicode": chars = WORLD_LETTERS.concat(HALF_WIDTH_KATAKANA, DIGITS); break
   case "binary": chars = ["0", "1"]; break
@@ -138,7 +141,7 @@ function characters(style) {
   default: chars = LATIN_CAPITALS.concat(DIGITS)
   }
   var s = glyphStyle(style)
-  return { characters: chars, mirrored: s === "katakanaEnhanced" || s === "katakanaFilm" ? HALF_WIDTH_KATAKANA : [] }
+  return { characters: chars, mirrored: s === "katakana" || s === "katakanaFilm" || s === "everything" ? HALF_WIDTH_KATAKANA : [] }
 }
 
 // Horizontal pitch between columns, in glyph widths: cmatrix leaves a blank
