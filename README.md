@@ -12,7 +12,7 @@ Matrix digital rain as your desktop background and screensaver, in your theme's 
 - **The Windows and macOS screen savers' rain:** the same engine, settings and defaults: font, size, characters (Classic, Hexadecimal, Binary, Unicode and four Katakana sets), speed, speed variance, density, trail length, length variance, glyph changes, frame rate, and gliding motion, bright white heads, fading trails, glow and color blending.
 - **Customize from the bar:** every text and display setting and the color theme, with a live preview.
 - **Bundled font:** Caskaydia Cove Nerd Font Mono, so the rain looks the same whatever fonts you have installed.
-- **Light on power:** the background rain stops behind fullscreen windows, under the lock and the screensaver, and while another wallpaper is selected.
+- **Light on power:** the background rain stops while windows cover the screen (tiled windows filling it, or a fullscreen one), under the lock and the screensaver, and while another wallpaper is selected.
 
 ## Screenshots
 
@@ -122,7 +122,7 @@ Settings live in the plugin's own file, `~/.config/omarchy/matrix-screens/settin
 | `background_tile` | `true` | draw rain tiles |
 | `screensaver_dismiss_on_mouse` | `true` | close the screensaver on mouse movement |
 | `opacity`, `backdrop_opacity` | `1.0`, `0.0` | rain opacity; a black scrim behind it |
-| `pause_when_covered`, `pause_when_locked` | `true` | stop the background behind fullscreen windows and the lock |
+| `pause_when_covered`, `pause_when_locked` | `true` | stop the background while windows cover the screen (95% of it, so gaps don't count) and under the lock |
 
 ## Command line
 
@@ -149,14 +149,14 @@ If a rain tile was your background, pick another one.
 
 ## How it works
 
-`rain.js` is the Windows and macOS screen savers' rain engine (settings, characters, stream simulation and color tables) in JS. `MatrixScreen.qml` sends each stream to the GPU once, when it starts (where its head is and how fast it falls), and a fragment shader moves the heads and works out every pixel's glyph, brightness, color and glow, so the CPU's share per frame is just the simulation; `RainView.qml` binds it to the settings. `Service.qml` hosts `Rain.qml`, which runs the background (bottom layer), the screensaver (overlay layer), the tiles and the IPC. `RainSettings.qml` reads `settings.json` and the theme's colors (`ThemeSource.qml`); `presets.js` holds the color themes. `Panel.qml` is the bar icon. The panel keeps its own `RainSettings` and talks to the service over IPC. `ColorEditor.qml` (with `colors.js`) is the panel's Customize Text & Display section. `bin/matrix-screens` is the command line and draws the tiles.
+`rain.js` is the Windows and macOS screen savers' rain engine (settings, characters, stream simulation and color tables) in JS. `MatrixScreen.qml` sends each stream to the GPU once, when it starts (where its head is and how fast it falls), and a fragment shader moves the heads and works out every pixel's glyph, brightness, color and glow, so the CPU's share per frame is just the simulation; `RainView.qml` binds it to the settings. `Service.qml` hosts `Rain.qml`, which runs the background (bottom layer), the screensaver (overlay layer), the tiles and the IPC. `RainSettings.qml` reads `settings.json` and the theme's colors (`ThemeSource.qml`); `presets.js` holds the color themes. `Panel.qml` is the bar icon. The panel keeps its own `RainSettings` and talks to the service over IPC. `coverage.js` decides when windows cover a monitor. `ColorEditor.qml` (with `colors.js`) is the panel's Customize Text & Display section. `bin/matrix-screens` is the command line and draws the tiles.
 
 For the screensaver, the plugin starts the rain when Omarchy's idle service begins the screensaver, and runs a marker process that Omarchy's launcher sees as "already running". Activity ends the idle cycle and closes the rain.
 
 ## Development
 
 ```bash
-node --test tests/     # engine, settings, color theme and panel tests
+node --test tests/     # engine, settings, color theme, coverage and panel tests
 ./build-shaders.sh     # after editing shaders/matrix.frag (needs qt6-shadertools, or QSB=<path to a qsb>)
 omarchy plugin validate .
 ```
