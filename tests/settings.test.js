@@ -25,8 +25,8 @@ const osakaJade = {
 const shellFallbacks = { foreground: "#ffffff", background: "#000000", accent: "#00ff00", urgent: "#ff0000" }
 
 test("settings.json beats the defaults, in either key style (the other versions' names work)", () => {
-  const merged = S.merge({ trailLength: 7, glyph_style: "katakana", glow: false }, null, null)
-  assert.equal(merged.trail_length, 7)
+  const merged = S.merge({ fontSize: 20, glyph_style: "katakana", glow: false }, null, null)
+  assert.equal(merged.font_size, 20)
   assert.equal(merged.glyph_style, "katakana")
   assert.equal(merged.glow, false)
   assert.equal(merged.on_battery, "slow")
@@ -42,7 +42,9 @@ test("appearance defaults", () => {
   assert.equal(r.variance, "medium")
   assert.equal(r.speedSpread, 300)       // the other versions' maximums
   assert.equal(r.density, 4)
-  assert.equal(r.trailLength, 5)
+  assert.equal(r.trailLength, 4)        // Medium
+  assert.equal(S.resolve({ trail_length: 9 }, null, null).trailLength, 4)   // not a setting any more
+  assert.deepEqual([3, 5], ["low", "high"].map(v => S.resolve({ variance: v }, null, null).trailLength))
   assert.equal(r.lengthVariance, 100)
   assert.equal(r.mutationRate, 3)
   assert.equal(r.frameRate, 30)
