@@ -82,7 +82,9 @@ Column {
     Item {
       id: line
       width: parent.width
-      height: Math.round(Style.font.body * 2.2)
+      // Just taller than the text, so the values sit as close to their label
+      // as a dropdown's border does.
+      height: Math.round(Style.font.body * 1.5)
       readonly property real padding: Style.space(8)
       readonly property int count: sp.labels.length
 
