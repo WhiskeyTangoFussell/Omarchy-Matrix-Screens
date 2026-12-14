@@ -5,12 +5,10 @@ import QtQuick
 import qs.Commons
 import "settings.js" as Settings
 
-// What the rain looks like: your settings.json and the active theme's
-// colors (ThemeSource.qml). It only reads and writes files, so the service
-// (Rain.qml) and the bar panel each keep their own copy. The panel can't
-// reach the service's: the manifest makes the service a lock screen, and
-// Omarchy keeps lock services out of reach of other plugin code. A change
-// either copy saves reaches the other through the file.
+// What the rain looks like: settings.json, the active theme's colors
+// (ThemeSource.qml) and the power source. It only reads and writes files,
+// so the service (Rain.qml) and the bar panel each keep their own copy; a
+// change either one saves reaches the other through the file.
 Item {
   id: root
 
@@ -26,8 +24,6 @@ Item {
   readonly property string settingsPath: settingsDir + "/settings.json"
   property var userSettings: ({})
   property bool settingsReadable: true
-  // No settings.json yet: a migration from shell.json may still be due.
-  property bool settingsMissing: false
 
   // Saves one setting (undefined removes it). The change applies at once;
   // the file is written behind it.
@@ -71,7 +67,6 @@ Item {
         var parsed = JSON.parse(text())
         root.userSettings = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : ({})
         root.settingsReadable = true
-        root.settingsMissing = false
       } catch (e) {
         // Leave a hand-edited file with a typo alone until it's fixed.
         console.warn("matrix-screens: can't read " + root.settingsPath + ": " + e)
@@ -81,7 +76,6 @@ Item {
     onLoadFailed: {
       root.userSettings = ({})
       root.settingsReadable = true
-      root.settingsMissing = true
     }
   }
 
@@ -107,23 +101,15 @@ Item {
   }
 
   readonly property var themeSource: theme
-  // Glow follows the power source (Settings.withPower).
   readonly property var config: Settings.withPower(theme.config, onBattery)
   readonly property string themeName: theme.themeName
-  readonly property string paletteSource: theme.paletteSource
-  readonly property string colorTheme: theme.colorTheme
   readonly property string colorThemeLabel: theme.colorThemeLabel
-  readonly property var palette: theme.palette
   readonly property var scheme: theme.scheme
   readonly property string fontFamily: theme.fontFamily
   readonly property int fontPixelSize: theme.fontPixelSize
   readonly property color backgroundColor: theme.backgroundColor
-  readonly property var themeColors: theme.themeColors
-
-  function reloadPalette() { theme.reloadThemeFiles() }
 
   // ------------------------------------------------------------- battery
 
   readonly property bool onBattery: UPower.onBattery
-  readonly property int effectiveFrameRate: Settings.effectiveFrameRate(config, onBattery)
 }

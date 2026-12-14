@@ -1,4 +1,3 @@
-import Quickshell
 import QtQuick
 import qs.Commons
 import qs.Ui
@@ -6,17 +5,16 @@ import "settings.js" as Settings
 import "rain.js" as Rain
 import "presets.js" as Presets
 
-// The bar panel's settings: the color theme, characters, size,
-// speed, density and variance. Every change is saved to the plugin's
-// settings.json at once and applies to every Omarchy theme; the panel's
-// preview shows it straight away.
+// The bar panel's settings: the color theme, characters, size, speed,
+// density and variance. Every change is saved to the plugin's settings.json
+// at once and applies to every Omarchy theme; the panel's preview shows it
+// straight away.
 Column {
   id: root
 
   required property var rain
   property color foreground: Color.foreground
   property string fontFamily: Style.font.family
-
 
   // Keyboard cursor on the Theme dropdown (set by the panel).
   property bool themeCursor: false
@@ -81,7 +79,7 @@ Column {
           width: to && from ? Math.max(0, to.x - line.padding / 2 - x) : 0
           height: 1
           y: Math.round(line.height / 2)
-          color: root.line
+          color: root.foreground
         }
       }
 
@@ -135,7 +133,7 @@ Column {
     spacing: root.spacing
 
     // The rain's colors: Omarchy Theme (the active theme's own) or one of
-    // the Windows and macOS screen savers' color themes.
+    // the color themes (presets.js).
     Label { text: "THEME" }
     Dropdown {
       id: themeDropdown
@@ -169,7 +167,7 @@ Column {
     }
 
     StepPicker { label: "SIZE"; key: "font_size"; values: Settings.SIZE_LEVELS; labels: ["1", "2", "3", "4", "5"] }
-    StepPicker { label: "SPEED"; key: "speed"; values: [1, 2, 3, 4]; labels: ["1", "2", "3", "4"] }
+    StepPicker { label: "SPEED"; key: "speed"; values: Settings.SPEED_LEVELS; labels: ["1", "2", "3", "4"] }
     StepPicker { label: "DENSITY"; key: "density"; values: Settings.DENSITY_LEVELS; labels: ["1", "2", "3", "4"] }
     // Speed and length variance, trail length and glyph changes together
     // (settings.js VARIANCES).

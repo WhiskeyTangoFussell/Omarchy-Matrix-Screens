@@ -1,6 +1,6 @@
 // Run with: node --test tests/
-// The rain engine against the Windows and macOS versions' MatrixSettings,
-// GlyphStyle, RainSimulation and RainRenderer behavior.
+// The rain engine: setting scales, character sets, the stream simulation and
+// color tables.
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const fs = require("node:fs")
@@ -30,7 +30,7 @@ function seeded(seed) {
 
 const defaults = S.resolve({}, null, null)
 
-test("slider mappings match MatrixSettings", () => {
+test("setting scales", () => {
   near(R.rowsPerSecond({ speed: 1 }), 3)
   near(R.rowsPerSecond({ speed: 10 }), 40)
   near(R.meanSpawnInterval({ density: 1 }), 8)
@@ -45,26 +45,23 @@ test("slider mappings match MatrixSettings", () => {
   near(R.mutationsPerCellPerSecond({ mutationRate: 3 }), 0.15)
 })
 
-test("character sets match GlyphStyle, in menu order", () => {
+test("character sets, in menu order", () => {
   assert.deepEqual(plain(R.GLYPH_STYLES).map(g => g.label), ["Alphanumeric", "Hexadecimal", "Binary", "Unicode", "Katakana",
     "Everything"])
   const count = id => [R.characters(id).characters.length, R.characters(id).mirrored.length]
   assert.deepEqual(count("alphanumeric"), [36, 0])           // A-Z and 0-9
-  assert.equal(R.glyphStyle("classic"), "alphanumeric")      // the old name
   assert.deepEqual(count("hex"), [16, 0])
   assert.deepEqual(count("binary"), [2, 0])
   assert.deepEqual(count("katakana"), [56, 56])             // katakana both ways, no digits
   assert.deepEqual(count("everything"), [708, 56])          // katakana both ways, A-Z, 0-9, symbols, world letters
   assert.equal(new Set(R.characters("everything").characters).size, 708)
-  assert.equal(R.glyphStyle("katakanaEnhanced"), "katakana") // old names
-  assert.equal(R.glyphStyle("mixed"), "everything")
   assert.deepEqual(count("unicode"), [671, 0])
-  assert.equal(R.glyphStyle("KATAKANAFILM"), "katakana")    // Film is gone
+  assert.equal(R.glyphStyle("KATAKANA"), "katakana")
   assert.equal(R.glyphStyle("nope"), "alphanumeric")
 })
 
 test("streams in a column never overlap, stay at least 3 long and keep glyphs in range", () => {
-  const sim = R.create(40, 50, 94, defaults, seeded(1))
+  const sim = R.create(40, 50, defaults, seeded(1))
   R.prewarm(sim)
   for (let i = 0; i < 300; i++) {
     R.step(sim, 1 / 30)
@@ -79,7 +76,7 @@ test("streams in a column never overlap, stay at least 3 long and keep glyphs in
 
 test("prewarm leaves a full screen; density sets how full", () => {
   const lit = s => {
-    const sim = R.create(60, 50, 94, s, seeded(7))
+    const sim = R.create(60, 50, s, seeded(7))
     R.prewarm(sim)
     let n = 0
     for (const lane of sim.lanes) for (const st of lane) n += Math.min(st.head, 50) - Math.max(st.head - st.length, 0)
@@ -92,18 +89,18 @@ test("prewarm leaves a full screen; density sets how full", () => {
 })
 
 test("speed variance: base speed is the floor", () => {
-  const sim = R.create(80, 40, 94, S.resolve({ variance: "high" }, null, null), seeded(3))
+  const sim = R.create(80, 40, S.resolve({ variance: "high" }, null, null), seeded(3))
   R.prewarm(sim)
   const speeds = sim.lanes.flat().map(s => s.speed)
   assert.ok(speeds.length > 20)
   for (const v of speeds) assert.ok(v >= 1 && v <= 7)
-  const steady = R.create(80, 40, 94, S.resolve({ variance: "low" }, null, null), seeded(3))
+  const steady = R.create(80, 40, S.resolve({ variance: "low" }, null, null), seeded(3))
   R.prewarm(steady)
   for (const st of steady.lanes.flat()) assert.equal(st.speed, 1)
 })
 
 test("columns are reported when a stream starts or ends, not while streams move", () => {
-  const sim = R.create(20, 10, 5, S.resolve({ density: 10 }, null, null), seeded(9))
+  const sim = R.create(20, 10, S.resolve({ density: 10 }, null, null), seeded(9))
   R.prewarm(sim)
   R.takeChanged(sim, () => {})
   const counts = sim.lanes.map(l => l.length)
@@ -120,7 +117,7 @@ test("columns are reported when a stream starts or ends, not while streams move"
 })
 
 test("heads move at a steady velocity between steps, so the shader can extrapolate", () => {
-  const sim = R.create(10, 200, 5, defaults, seeded(4))
+  const sim = R.create(10, 200, defaults, seeded(4))
   R.prewarm(sim)
   const st = sim.lanes.flat()[0]
   const start = st.head
@@ -129,24 +126,20 @@ test("heads move at a steady velocity between steps, so the shader can extrapola
   near(st.head, start + v * (0.1 + 0.003 * 45), 1e-9)
 })
 
-test("color tables follow RainRenderer", () => {
-  const solid = R.colorTable({ kind: "solid", color: "#00ff40", head: "#ffffff" }, true)
+test("color tables: one color, rainbow, and multi-color themes blended along each stream", () => {
+  const solid = R.colorTable({ kind: "solid", color: "#00ff40", head: "#ffffff" })
   assert.equal(solid.coloring, R.SINGLE)
   assert.equal(solid.bins, 1)
   assert.equal(solid.palette[0].length, 11)
   assert.equal(solid.palette[0][10], "#ffffff")              // the head
   assert.equal(solid.palette[0][9], "#33ff66")               // full color, 20% toward white (hot zone)
   assert.equal(solid.palette[0][0], "#003c0f")               // 0.15 + 0.85 × 0.1 = 23.5%
-  const rainbow = R.colorTable({ kind: "rainbow", head: "#ffffff" }, true)
+  const rainbow = R.colorTable({ kind: "rainbow", head: "#ffffff" })
   assert.equal(rainbow.coloring, R.RAINBOW)
   assert.equal(rainbow.bins, 24)
   const families = { kind: "families", families: [["#ff0000", "#800000"], ["#0000ff"]], head: "#ffffff" }
-  const blended = R.colorTable(families, true)
+  const blended = R.colorTable(families)
   assert.equal(blended.coloring, R.SPECTRUM)
   assert.equal(blended.bins, 24)
   assert.equal(blended.glow[0], "#c00000")                    // red family at mid shade
-  const perStream = R.colorTable(families, false)
-  assert.equal(perStream.coloring, R.PER_STREAM)
-  assert.equal(perStream.bins, 3)
-  assert.deepEqual(plain(perStream.glow), ["#ff0000", "#800000", "#0000ff"])
 })

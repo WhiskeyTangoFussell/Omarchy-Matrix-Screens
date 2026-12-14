@@ -1,5 +1,5 @@
 // Run with: node --test tests/
-// The color themes match matrix-screensaver-win and -macos (Palette.cs, Palette.swift).
+// The color themes: the same palettes as the author's Windows and macOS screen savers.
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const fs = require("node:fs")
@@ -12,7 +12,7 @@ vm.createContext(P)
 vm.runInContext(source.replace(/^\.pragma library\s*/, ""), P)
 const plain = v => JSON.parse(JSON.stringify(v))
 
-test("menu order: Omarchy Theme, then the 22 palettes in the other versions' order", () => {
+test("menu order: Omarchy Theme, then the 22 palettes", () => {
   assert.deepEqual(plain(P.options()).map(o => o.value), ["omarchy",
     "tokyoNight", "rainbowSpectrum", "rainbowVivid", "thinkpad", "midnight", "blackout",
     "matrixGreen", "emerald", "lime", "mint", "cyan", "iceBlue", "azure", "violet",
@@ -29,7 +29,7 @@ test("persisted values: case-insensitive, unknown means Omarchy Theme", () => {
   assert.equal(P.find("omarchy"), null)
 })
 
-test("hardcoded colors match the other versions", () => {
+test("hardcoded colors", () => {
   assert.deepEqual(plain(P.find("tokyoNight").groups[0]), ["#ff9ed8", "#ff4fae", "#c2187a"])
   assert.deepEqual(plain(P.find("thinkpad").groups[3]), ["#ffffff", "#f0f0f0", "#dcdcdc"])
   assert.equal(P.find("midnight").head, "#4a4a5e")

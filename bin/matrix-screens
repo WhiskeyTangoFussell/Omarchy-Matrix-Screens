@@ -1,42 +1,25 @@
 #!/bin/bash
 # matrix-screens: the command-line half of the Matrix Screens plugin.
 #
-# The background and screensaver themselves run inside the
-# Omarchy shell (Rain.qml, Service.qml); this script talks to them over IPC,
-# edits settings and draws the background-switcher tiles.
+# The background and screensaver themselves run inside the Omarchy shell
+# (Rain.qml, Service.qml); this script talks to them over IPC and draws the
+# background-switcher tiles.
 set -euo pipefail
 
 PLUGIN_ID="io.github.whiskeytangofussell.matrixscreens"
 PLUGIN_DIR=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)
 FONT="$PLUGIN_DIR/fonts/CaskaydiaCoveNerdFontMono-Bold.ttf"
-CONFIG_HOME=${XDG_CONFIG_HOME:-$HOME/.config}
-CUSTOM_DIR="$CONFIG_HOME/omarchy/matrix-screens"
-SETTINGS="$CUSTOM_DIR/settings.json"
-BACKGROUNDS_DIR="$CONFIG_HOME/omarchy/backgrounds"
+BACKGROUNDS_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/backgrounds"
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/matrix-screens"
 TILE_NAME="matrix-screens.png"
 # Bump when the tile drawing changes, so existing tiles are redrawn.
-TILE_VERSION=1
+TILE_VERSION=2
+# How the tile's trails fade toward the background (0-1) and how far their
+# colors shift along a stream, through the theme's colors.
+TILE_FADE=0.85
+TILE_SHIFT=3
 
 die() { echo "matrix-screens: $*" >&2; exit 1; }
-
-current_theme() { cat "$HOME/.local/state/omarchy/current/theme.name" 2>/dev/null || true; }
-
-# ---- settings ---------------------------------------------------------------
-
-# Sets one key in ~/.config/omarchy/matrix-screens/settings.json (atomically);
-# the running plugin picks the change up from the file.
-set_setting() {
-  local key=$1 json_value=$2 tmp current='{}'
-  mkdir -p "$CUSTOM_DIR"
-  if [[ -f $SETTINGS ]]; then
-    jq -e 'type == "object"' "$SETTINGS" >/dev/null 2>&1 || die "$SETTINGS is not a JSON object; fix it first"
-    current=$(cat "$SETTINGS")
-  fi
-  tmp=$(mktemp "$SETTINGS.XXXXXX")
-  jq --arg key "$key" --argjson value "$json_value" '.[$key] = $value' <<<"$current" >"$tmp" || { rm -f "$tmp"; die "could not update $SETTINGS"; }
-  mv -f "$tmp" "$SETTINGS"
-}
 
 # ---- tiles ------------------------------------------------------------------
 
@@ -110,35 +93,28 @@ BEGIN {
   magick -size "$size" xc:"$bg" -font "$FONT" -draw "@$mvg" -strip "$out"
 }
 
-# tile <theme> <background> <groups> <head> <fade> <hue shift> [--select]
+# tile <theme> <background> <groups> <head> [--select]
 # Writes the theme's rain tile into its user backgrounds folder, where the
-# background switcher lists it. Redrawn only when the colors change. A theme
-# that already has an omatrix.png tile keeps it. --select also makes the
-# tile the current background.
+# background switcher lists it. Redrawn only when the colors or the screen
+# size change. --select also makes the tile the current background.
 cmd_tile() {
   local select=0 args=()
   for a in "$@"; do
     [[ $a == --select ]] && select=1 || args+=("$a")
   done
-  ((${#args[@]} == 6)) || die "usage: matrix-screens tile <theme> <background> <groups> <head> <fade> <hue shift> [--select]"
-  local theme=${args[0]} bg=${args[1]} groups=${args[2]} head=${args[3]} fade=${args[4]} shift=${args[5]}
+  ((${#args[@]} == 4)) || die "usage: matrix-screens tile <theme> <background> <groups> <head> [--select]"
+  local theme=${args[0]} bg=${args[1]} groups=${args[2]} head=${args[3]}
   [[ $theme =~ ^[A-Za-z0-9._-]+$ ]] || die "bad theme name: $theme"
-  local dir="$BACKGROUNDS_DIR/$theme" tile
-
-  if [[ -f $dir/omatrix.png ]]; then
-    tile="$dir/omatrix.png"
-  else
-    tile="$dir/$TILE_NAME"
-    local size key stamp="$STATE_DIR/tiles/$theme"
-    size=$(tile_size)
-    key="v$TILE_VERSION $size $bg $groups $head $fade $shift"
-    if [[ ! -f $tile || $(cat "$stamp" 2>/dev/null) != "$key" ]]; then
-      mkdir -p "$dir" "$STATE_DIR/tiles"
-      draw_tile "$tile.tmp.png" "$size" "$bg" "$groups" "$head" "$fade" "$shift"
-      mv -f "$tile.tmp.png" "$tile"
-      echo "$key" >"$stamp"
-      echo "wrote $tile"
-    fi
+  local dir="$BACKGROUNDS_DIR/$theme" tile="$BACKGROUNDS_DIR/$theme/$TILE_NAME"
+  local size key stamp="$STATE_DIR/tiles/$theme"
+  size=$(tile_size)
+  key="v$TILE_VERSION $size $bg $groups $head"
+  if [[ ! -f $tile || $(cat "$stamp" 2>/dev/null) != "$key" ]]; then
+    mkdir -p "$dir" "$STATE_DIR/tiles"
+    draw_tile "$tile.tmp.png" "$size" "$bg" "$groups" "$head" "$TILE_FADE" "$TILE_SHIFT"
+    mv -f "$tile.tmp.png" "$tile"
+    echo "$key" >"$stamp"
+    echo "wrote $tile"
   fi
 
   if ((select)); then
@@ -153,9 +129,9 @@ ipc() { omarchy-shell matrixscreens "$@" 2>/dev/null; }
 running() { [[ -n $(ipc status) ]] || die "Matrix Screens is not running (omarchy plugin enable $PLUGIN_ID)"; }
 
 feature_state() { ipc status | jq -r "if .$1 then \"on\" else \"off\" end"; }
+
 # <feature> on|off|toggle|status, where feature is background or
 # screensaver. The plugin saves the choice in settings.json.
-# or lock. The plugin saves the choice in settings.json.
 cmd_feature() {
   local name=$1 field=$2 sub=${3:-status}
   running
@@ -214,10 +190,10 @@ cmd_status() {
   jq -r '
     "Theme:       \(.theme)",
     "Colors:      \(.colorThemeLabel)",
-    "Background:  \(if .backgroundOn then "on" else "off" end) (mode \(.backgroundMode)\(if .tileSelected then ", rain tile selected" else "" end))",
+    "Background:  \(if .backgroundOn then "on" else "off" end)",
     "Screensaver: \(if .screensaver then "on" else "off" end)\(if .screensaver and .screensaverToggledOff then " (but Omarchy'"'"'s screensaver switch is off)" else "" end)",
-    "Font:        \(.fontFamily) \(.fontPixelSize)px\(if .bundledFont != "" then " (bundled font loaded)" else "" end)",
-    "Rain:        \(.glyphStyle) characters, speed \(.speed), density \(.density), trail length \(.trailLength), \(.frameRate) fps"' <<<"$json"
+    "Font:        \(.fontFamily) \(.fontPixelSize)px\(if .fontLoaded then "" else " (bundled font not loaded)" end)",
+    "Rain:        \(.glyphStyle) characters, speed \(.speed), density \(.density - 1), \(.variance) variance, \(.frameRate) fps\(if .onBattery then " (on battery)" else "" end)"' <<<"$json"
 }
 
 usage() {
@@ -229,10 +205,9 @@ Usage: matrix-screens <command>
   screensaver on|off|toggle|status       the rain as the idle screensaver
   screensaver launch                     start the screensaver now
   screensaver stop                       close it
-  background-mode tile|always|off        when the background rain shows
   color-theme [<id>|list]                show, set or list the color theme (omarchy = your theme's colors)
-  colors                                 open the panel at Color Theme
-  tile <theme> <bg> <groups> <head> <fade> <shift> [--select]
+  colors                                 open the panel's Theme list
+  tile <theme> <bg> <groups> <head> [--select]
                                          draw a background-switcher tile (the plugin runs this)
 EOF
 }
@@ -243,12 +218,6 @@ color-theme) shift; cmd_color_theme "$@" ;;
 colors) running; ipc colors ;;
 background) shift; cmd_feature background backgroundOn "$@" ;;
 screensaver) shift; cmd_screensaver "$@" ;;
-background-mode)
-  case ${2:-} in
-  tile | always | off) set_setting background "\"$2\""; echo "background mode: $2" ;;
-  *) die "usage: matrix-screens background-mode tile|always|off" ;;
-  esac
-  ;;
 tile) shift; cmd_tile "$@" ;;
 help | -h | --help) usage ;;
 *) usage >&2; exit 1 ;;

@@ -1,15 +1,14 @@
 .pragma library
 
 // The color themes, in menu order: "Omarchy Theme" (the active Omarchy
-// theme's own colors.toml) and then the 22 palettes of the Windows and macOS
-// Matrix screen savers (matrix-screensaver-win, matrix-screensaver-macos),
-// with the same names, persisted values and colors. Pure JS so
-// `node --test` covers it.
+// theme's own colors.toml) and then 22 palettes, the same as the author's
+// Matrix screen savers for Windows and macOS. Pure JS so `node --test`
+// covers it.
 //
 // A preset is { id, label, kind, head, background, groups }:
 //   kind    "families" (hue families, each light → medium → dark), "solid"
 //           (one color) or "rainbow" (the hue sweeps across the screen and
-//           slowly over time), as the other versions' ColorScheme
+//           slowly over time)
 //   groups  the colors (for Rainbow, its 24 hue bins)
 
 var OMARCHY = "omarchy"
@@ -29,7 +28,7 @@ function mixed(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1])
 function scaled(a, k) { return [a[0] * k, a[1] * k, a[2] * k] }
 var WHITE = [1, 1, 1]
 
-// Fully saturated color for a hue in 0...1 (Rgb.Hue in the other versions).
+// Fully saturated color for a hue in 0...1.
 function hue(h) {
   var h6 = (h - Math.floor(h)) * 6
   var x = 1 - Math.abs(h6 % 2 - 1)
@@ -114,8 +113,8 @@ var PRESETS = [
   { id: "rainbow", label: "Rainbow", kind: "rainbow", groups: RAINBOW }
 ]
 
-// The preset for a persisted value (case-insensitive, like the other
-// versions), or null for Omarchy Theme and anything unknown.
+// The preset for a saved value (case-insensitive), or null for Omarchy
+// Theme and anything unknown.
 function find(id) {
   var key = String(id === undefined || id === null ? "" : id).trim().toLowerCase()
   for (var i = 1; i < PRESETS.length; i++) {
@@ -142,9 +141,4 @@ function label(id) {
 // Dropdown options: { value, label }.
 function options() {
   return PRESETS.map(function (p) { return { value: p.id, label: p.label } })
-}
-
-// A preset's tail_colors string ("a, b, c | d, e, f").
-function tailColorsText(preset) {
-  return preset.groups.map(function (g) { return g.join(", ") }).join(" | ")
 }

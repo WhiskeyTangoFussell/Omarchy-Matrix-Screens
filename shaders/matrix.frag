@@ -1,11 +1,9 @@
 #version 440
 
-// Matrix Screens renderer: the Windows and macOS screen savers' rain
-// (Rain.hlsl, RainRenderer.cs), worked out per pixel. Each pixel finds its
-// cell, then walks the streams of its column (and, for the head glow, the
-// neighbouring columns) to find what lights it: halos first, then glyphs
-// over them, blended in the same order the other versions draw their
-// instances. Stream heads move here (position at the base time plus
+// Matrix Screens renderer: the rain, worked out per pixel. Each pixel finds
+// its cell, then walks the streams of its column (and, for the head glow,
+// the neighbouring columns) to find what lights it: halos first, then
+// glyphs over them. Stream heads move here (position at the base time plus
 // velocity x time), and a lit cell's glyph is hashed from the cell, the
 // stream lighting it and the glyph-change clock, so the CPU only sends a
 // column when a stream starts or ends. See MatrixScreen.qml for the
@@ -25,12 +23,12 @@ layout(std140, binding = 0) uniform buf {
     float atlasColumns;   // tiles per atlas row
     float streamSlots;    // streams per column in streamTex
     float bins;           // color bins in paletteTex
-    float coloring;       // 0 single, 1 rainbow, 2 per stream, 3 spectrum
+    float coloring;       // 0 single, 1 rainbow, 2 spectrum
     float time;           // simulation seconds, wrapped hourly (rainbow drift, glyph changes)
     float streamTime;     // seconds since the stream texture's base time
     float glyphCount;     // glyphs in the atlas
     float glyphChanges;   // glyph changes per cell per second
-    vec4 flags;           // gliding, bright heads, fade trails, glow
+    vec2 flags;           // gliding heads, head glow
 };
 
 layout(binding = 1) uniform sampler2D streamTex;
@@ -102,7 +100,6 @@ int colorBin(int column, int variant, float len, float distance) {
         float h = float(column) / gridSize.x + time * 0.04;
         return int((h - floor(h)) * float(n)) % n;
     }
-    if (coloring < 2.5) return variant % n;
     // Each stream sweeps the whole spectrum head → tail, from a random point
     // and direction, bouncing off the ends.
     float start = float(variant % 256) / 255.0;
@@ -114,7 +111,6 @@ int colorBin(int column, int variant, float len, float distance) {
 }
 
 int trailLevel(float distance, float len) {
-    if (flags.z < 0.5) return LEVELS - 1;
     float brightness = 1.0 - distance / len;
     return clamp(int(ceil(brightness * float(LEVELS))) - 1, 0, LEVELS - 1);
 }
@@ -134,15 +130,14 @@ void main() {
     int rows = int(gridSize.y);
     int slots = min(int(streamSlots), MAX_SLOTS);
     bool gliding = flags.x > 0.5;
-    bool brightHeads = flags.y > 0.5;
-    bool perStream = coloring > 1.5;
+    bool spectrum = coloring > 1.5;
     vec4 acc = vec4(0.0);
     float head;
     float len;
 
     // Glow: a soft radial halo 1.6 cells across around every head, 55% at the
     // center, 18% at 45% of the radius, nothing at the edge.
-    if (flags.w > 0.5) {
+    if (flags.y > 0.5) {
         vec2 halfGlow = cellSize * 0.8;
         for (int dc = -1; dc <= 1; dc++) {
             int cc = c + dc;
@@ -157,7 +152,7 @@ void main() {
                 float rr = length(vec2(dx, dy));
                 if (rr >= 1.0) continue;
                 float alpha = rr < 0.45 ? mix(0.55, 0.18, rr / 0.45) : mix(0.18, 0.0, clamp((rr - 0.45) / 0.55, 0.0, 1.0));
-                int variant = perStream ? variantAt(cc, k) : 0;
+                int variant = spectrum ? variantAt(cc, k) : 0;
                 vec3 color = paletteColor(colorBin(cc, variant, len, 0.0), LEVELS + 1);
                 acc = over(vec4(color * alpha, alpha), acc);
             }
@@ -180,7 +175,7 @@ void main() {
                 // Trail brightness follows the fractional head, and the head
                 // crossfades from the cell it's leaving into the next.
                 float progress = head - float(headRow);
-                if (brightHeads && r == headRow) headAlpha = 1.0 - progress;
+                if (r == headRow) headAlpha = 1.0 - progress;
                 if (r == headRow + 1) headAlpha = progress;
                 if (headAlpha <= 0.01) headAlpha = 0.0;
             }
@@ -200,11 +195,11 @@ void main() {
                     acc = over(vec4(color, 1.0) * coverage, acc);
                 }
                 if (headAlpha > 0.0) {
-                    vec3 color = paletteColor(colorBin(c, variant, len, 0.0), brightHeads ? LEVELS : LEVELS - 1);
+                    vec3 color = paletteColor(colorBin(c, variant, len, 0.0), LEVELS);
                     acc = over(vec4(color, 1.0) * headAlpha * coverage, acc);
                 }
             } else {
-                int level = distance == 0.0 && brightHeads ? LEVELS : trailLevel(distance, len);
+                int level = distance == 0.0 ? LEVELS : trailLevel(distance, len);
                 vec3 color = paletteColor(colorBin(c, variant, len, distance), level);
                 acc = over(vec4(color, 1.0) * coverage, acc);
             }

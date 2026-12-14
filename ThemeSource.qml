@@ -6,9 +6,8 @@ import "presets.js" as Presets
 
 // Reads the active Omarchy theme and works out what the rain should look
 // like: its name, its colors.toml, the chosen color theme (presets.js;
-// "Omarchy Theme" takes the colors from colors.toml) and the bundled font. Used by the desktop
-// background (Service.qml) and the screensaver, so it needs nothing from the
-// Omarchy shell itself.
+// "Omarchy Theme" takes the colors from colors.toml) and the bundled font.
+// It needs nothing from the Omarchy shell itself.
 Item {
   id: root
 
@@ -31,13 +30,11 @@ Item {
   readonly property var preset: Presets.find(Settings.lookup(userSettings, "color_theme"))
   readonly property string colorTheme: preset ? preset.id : Presets.OMARCHY
   readonly property string colorThemeLabel: Presets.label(colorTheme)
-  readonly property string paletteSource: preset ? "preset" : (themeRain ? "theme" : "theme-colors")
 
   // The theme's own rain defaults, from matrix_* keys in its colors.toml.
   readonly property var themeRain: Settings.themeRainDefaults(themeColors)
   readonly property var config: Settings.resolve(userSettings, themeRain, preset)
   readonly property var palette: Settings.palette(config, themeColors, fallbacks)
-  readonly property var tailGroups: Settings.tailGroups(config.tailColors)
   readonly property color backgroundColor: Settings.backgroundColor(config, themeColors, fallbacks)
   readonly property var tileArgs: Settings.tileArgs(config, palette, backgroundColor)
   // What the renderer colors with (rain.js colorTable's input).
@@ -49,12 +46,12 @@ Item {
 
   // ---------------------------------------------------------------- font
 
+  // The rain's only font, drawn bold (the regular face completes the family).
   FontLoader { id: regularFont; source: "fonts/CaskaydiaCoveNerdFontMono-Regular.ttf" }
   FontLoader { id: boldFont; source: "fonts/CaskaydiaCoveNerdFontMono-Bold.ttf" }
 
-  readonly property string bundledFontFamily: regularFont.status === FontLoader.Ready ? regularFont.name : ""
-  // The rain's only font: the bundled face (its name once loaded).
-  readonly property string fontFamily: bundledFontFamily || Settings.BUNDLED_FONT
+  readonly property bool fontLoaded: boldFont.status === FontLoader.Ready
+  readonly property string fontFamily: regularFont.status === FontLoader.Ready ? regularFont.name : Settings.BUNDLED_FONT
   readonly property int fontPixelSize: config.fontSize
 
   // ---------------------------------------------------------- watchers

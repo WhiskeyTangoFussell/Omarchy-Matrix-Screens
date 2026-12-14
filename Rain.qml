@@ -11,11 +11,12 @@ import "presets.js" as Presets
 // on and off on its own.
 //
 // Background: a RainView on the Wayland `Bottom` layer of every monitor,
-// above Omarchy's wallpaper and below every window. It shows while a rain
-// tile (matrix-screens.png, or an older omatrix.png) is the selected
-// background, so the background switcher turns it on and off. The plugin
-// writes the active theme's tile itself, and after a theme switch puts the
-// Background switch back the way it was (background_on in settings.json).
+// above Omarchy's wallpaper and below every window. It shows while the rain
+// tile (matrix-screens.png) is the selected background, so the background
+// switcher turns it on and off, and stops behind fullscreen windows, under
+// the lock and while the screensaver shows. The plugin writes the active
+// theme's tile itself, and after a theme switch puts the Background switch
+// back the way it was (background_on in settings.json).
 //
 // Screensaver: a RainView on the `Overlay` layer of every monitor. With
 // `screensaver` on, it starts when Omarchy's idle service starts the
@@ -30,17 +31,13 @@ Item {
   id: root
 
   property var shell: null
-  property var manifest: null
+  // Omarchy's session lock is up (set by Service.qml).
+  property bool lockedNow: false
 
   readonly property string home: Quickshell.env("HOME")
   readonly property string stateDir: home + "/.local/state/omarchy/current"
-  readonly property string pluginId: manifest && manifest.id ? String(manifest.id) : "io.github.whiskeytangofussell.matrixscreens"
-  readonly property string pluginDir: settings.pluginDir
   readonly property string cli: settings.cli
   readonly property string screensaverClass: "org.omarchy.screensaver"
-
-  property bool runtimeEnabled: true
-  property int wakeSerial: 0
 
   // ------------------------------------------------------------- settings
 
@@ -49,65 +46,23 @@ Item {
   RainSettings { id: settings }
 
   readonly property var theme: settings.themeSource
-  readonly property string settingsPath: settings.settingsPath
   readonly property var userSettings: settings.userSettings
   function setSetting(key, value) { settings.setSetting(key, value) }
 
-  // Versions before 0.3.0 kept settings in the plugin's shell.json entry:
-  // move them into settings.json and strip the entry back to its id.
-  function migrateLegacySettings() {
-    var legacy = Settings.legacySettings(Settings.pluginEntry(shell ? shell.shellConfig : null, root.pluginId))
-    if (!legacy) return
-    settings.settingsMissing = false
-    var merged = legacy
-    for (var k in settings.userSettings) merged[k] = settings.userSettings[k]
-    settings.userSettings = merged
-    settings.writeSettings()
-    if (shell && typeof shell.mutateShellConfig === "function") {
-      var id = root.pluginId
-      shell.mutateShellConfig(function (config) { Settings.stripPluginEntry(config, id) })
-    }
-    console.log("matrix-screens: moved settings from shell.json to " + root.settingsPath)
-  }
-
-  Connections {
-    target: settings
-    function onSettingsMissingChanged() { if (settings.settingsMissing) root.migrateLegacySettings() }
-  }
-
-  // shell.json may load after the missing settings file is noticed.
-  Connections {
-    target: root.shell
-    ignoreUnknownSignals: true
-    function onShellConfigChanged() { if (settings.settingsMissing) root.migrateLegacySettings() }
-  }
-
   readonly property var config: settings.config
-  readonly property string themeName: settings.themeName
-  readonly property string paletteSource: settings.paletteSource
-  readonly property string colorTheme: settings.colorTheme
-  readonly property var palette: settings.palette
   readonly property var scheme: settings.scheme
   readonly property string fontFamily: settings.fontFamily
   readonly property int fontPixelSize: settings.fontPixelSize
   readonly property color backgroundColor: settings.backgroundColor
-  readonly property var themeColors: settings.themeColors
 
-  // ---------------------------------------------------------- color theme
-
-  function reloadPalette() { settings.reloadPalette() }
-
-  // Opens the bar panel with its Color Theme section expanded. The panel
-  // can't reach this service directly (RainSettings.qml says why), so ask it
-  // over IPC.
+  // Opens the bar panel with the Theme list open (the panel's own IPC).
   function openColorChooser() {
     Quickshell.execDetached(["omarchy-shell", "matrixscreens-panel", "customize"])
   }
 
   // --------------------------------------------------- background switch
 
-  // Basenames that mean "the rain is the background".
-  readonly property var tileNames: ["matrix-screens.png", "omatrix.png"]
+  readonly property string tileName: "matrix-screens.png"
 
   property string backgroundPath: ""
   readonly property bool tileSelected: isTile(backgroundPath)
@@ -121,8 +76,7 @@ Item {
   // The background to go back to when the rain is switched off.
   property string lastOtherBackground: ""
 
-  readonly property bool backgroundOn: config.background === "always"
-    || (config.background === "tile" && (tileSelected || holdingRain))
+  readonly property bool backgroundOn: tileSelected || holdingRain
 
   // During a theme switch with the rain on, Omarchy briefly selects the new
   // theme's stock wallpaper before the plugin puts the rain tile back. Hold
@@ -137,7 +91,7 @@ Item {
   }
 
   function isTile(path) {
-    return tileNames.indexOf(String(path || "").replace(/^.*\//, "")) !== -1
+    return String(path || "").replace(/^.*\//, "") === tileName
   }
 
   // On: select the theme's rain tile (drawing it first if need be). Off:
@@ -145,13 +99,8 @@ Item {
   function setBackgroundOn(on) {
     root.rainWanted = on
     if (savedBackgroundOn !== on) setSetting("background_on", on)
-    if (on) {
-      if (config.background === "off") setSetting("background", "tile")
-      if (!tileSelected) runTile(true)
-    } else {
-      if (config.background === "always") setSetting("background", "tile")
-      if (tileSelected) selectOtherBackground(root.lastOtherBackground)
-    }
+    if (on && !tileSelected) runTile(true)
+    else if (!on && tileSelected) selectOtherBackground(root.lastOtherBackground)
   }
 
   // Selects `back`, or when it's gone (or "") the active theme's first
@@ -217,14 +166,13 @@ Item {
     if (themeChanged) root.themeSwitchUntil = now + root.themeSwitchMs
     var switching = now < root.themeSwitchUntil
     var tile = isTile(path)
-    var tileMode = config.background === "tile"
     // A selected rain tile that has since been deleted (Omarchy restores a
     // theme's last background even when the file is gone): draw a new one.
-    var missingTile = tile && exists === false && tileMode
+    var missingTile = tile && exists === false
     // During a theme switch, keep the Background switch the way it was:
     // put the rain tile back, or take it away.
-    var restoreOn = missingTile || (tileMode && switching && root.backgroundWanted && !tile)
-    var restoreOff = tileMode && switching && !root.backgroundWanted && tile
+    var restoreOn = missingTile || (switching && root.backgroundWanted && !tile)
+    var restoreOff = switching && !root.backgroundWanted && tile
 
     // Set the hold before the new path, so the rain never reads as off for
     // even one binding pass (that would hide it and restart it empty).
@@ -250,7 +198,7 @@ Item {
       // saved from the first change on (starting up only reads it).
       root.rainWanted = tile
       var known = root.savedBackgroundOn !== undefined
-      if (tileMode && (known ? !!root.savedBackgroundOn !== tile : !first)) setSetting("background_on", tile)
+      if (known ? !!root.savedBackgroundOn !== tile : !first) setSetting("background_on", tile)
     }
     if (!tile && path) root.lastOtherBackground = path
     // The tile shows now (or the rain is meant to be off): stop holding.
@@ -261,34 +209,10 @@ Item {
     tileTimer.restart()
   }
 
-  // --------------------------------------------------- the session lock
-
-  // Earlier versions were the lock screen, which switched Omarchy's own
-  // lock off. If no lock answers once the shell has settled, switch
-  // Omarchy's back on so the session is never left without one. Another
-  // lock plugin answers too, and is left alone.
-  Timer {
-    interval: 20000
-    running: true
-    onTriggered: lockCheck.running = true
-  }
-
-  Process {
-    id: lockCheck
-    command: ["bash", "-c",
-      "omarchy-shell lock status >/dev/null 2>&1 && exit 0; "
-      + "sleep 10; omarchy-shell lock status >/dev/null 2>&1 && exit 0; "
-      + "omarchy plugin enable omarchy.lock >/dev/null && echo enabled"]
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: if (text.trim() === "enabled") console.warn("matrix-screens: no lock screen was enabled; switched Omarchy's lock back on")
-    }
-  }
-
   // ---------------------------------------------------------------- tiles
 
   // Rewrite the theme's tile when its palette changes (the CLI skips the
-  // work when the colors are unchanged, and never touches omatrix.png).
+  // work when the colors are unchanged).
   readonly property var tileArgs: theme.tileArgs
   onTileArgsChanged: tileTimer.restart()
 
@@ -304,7 +228,6 @@ Item {
   function runTile(select) {
     if (select) root.tileSelectPending = true
     if (!theme.themeName || !theme.colorsLoaded) return
-    if (!config.backgroundTile && !root.tileSelectPending) return
     if (tileProc.running) {
       tileProc.again = true
       return
@@ -329,17 +252,11 @@ Item {
     }
   }
 
-  // --------------------------------------------------------- pause logic
+  // ---------------------------------------------------------------- pause
 
-  // Set by Service.qml: Omarchy's session lock is up.
-  property bool lockedNow: false
-  readonly property bool locked: config.pauseWhenLocked && lockedNow
-  readonly property bool onBattery: settings.onBattery
-  readonly property bool batteryPaused: onBattery && config.onBattery === "pause"
-  readonly property int effectiveFrameRate: settings.effectiveFrameRate
-
-  readonly property bool active: runtimeEnabled && backgroundOn && !batteryPaused && !locked && !screensaverShowing
-
+  // The background rain runs while it's the background and nothing hides
+  // it: not the lock, not the screensaver (fullscreen windows: below).
+  readonly property bool active: backgroundOn && !lockedNow && !screensaverShowing
 
   // ----------------------------------------------------------- screensaver
 
@@ -455,7 +372,7 @@ Item {
   Timer {
     interval: 250
     repeat: true
-    running: root.screensaverShowing && !armTimer.running && root.config.screensaverDismissOnMouse
+    running: root.screensaverShowing && !armTimer.running
     onTriggered: if (!cursorProbe.running) cursorProbe.running = true
   }
 
@@ -465,7 +382,7 @@ Item {
   // armed, going idle and then active again closes the screensaver too.
   IdleMonitor {
     id: inputMonitor
-    enabled: root.screensaverShowing && !armTimer.running && root.config.screensaverDismissOnMouse
+    enabled: root.screensaverShowing && !armTimer.running
     timeout: 1
     respectInhibitors: false
     property bool sawIdle: false
@@ -534,8 +451,8 @@ Item {
 
   // ------------------------------------------------------------------ ipc
   //
-  //   omarchy-shell matrixscreens status | pause | resume | toggle | wake | tile
-  //   omarchy-shell matrixscreens screensaver | stopScreensaver
+  //   omarchy-shell matrixscreens status | screensaver | stopScreensaver | colors
+  //   omarchy-shell matrixscreens colorTheme <id>
   //   omarchy-shell matrixscreens set <background|screensaver> <on|off>
 
   function setFeature(name, on) {
@@ -551,7 +468,6 @@ Item {
     function status(): string {
       return JSON.stringify({
         active: root.active,
-        backgroundMode: root.config.background,
         backgroundOn: root.backgroundOn,
         tileSelected: root.tileSelected,
         holdingRain: root.holdingRain,
@@ -560,19 +476,18 @@ Item {
         screensaverShowing: root.screensaverShowing,
         screensaverToggledOff: root.screensaverToggledOff,
         theme: theme.themeName,
-        paletteSource: theme.paletteSource,
         colorTheme: theme.colorTheme,
         colorThemeLabel: theme.colorThemeLabel,
-        locked: root.locked,
-        onBattery: root.onBattery,
-        frameRate: root.effectiveFrameRate,
+        locked: root.lockedNow,
+        onBattery: settings.onBattery,
+        frameRate: root.config.frameRate,
         glyphStyle: root.config.glyphStyle,
+        fontPixelSize: theme.fontPixelSize,
         speed: root.config.speed,
         density: root.config.density,
-        trailLength: root.config.trailLength,
+        variance: root.config.variance,
         fontFamily: theme.fontFamily,
-        bundledFont: theme.bundledFontFamily,
-        fontPixelSize: theme.fontPixelSize,
+        fontLoaded: theme.fontLoaded,
         background: String(theme.backgroundColor),
         palette: theme.palette,
         tileArgs: root.tileArgs,
@@ -582,11 +497,6 @@ Item {
       })
     }
 
-    function pause(): void { root.runtimeEnabled = false }
-    function resume(): void { root.runtimeEnabled = true }
-    function toggle(): void { root.runtimeEnabled = !root.runtimeEnabled }
-    function wake(): void { root.wakeSerial++ }
-    function tile(): void { root.runTile(false) }
     function screensaver(): void { root.startScreensaver(false) }
     function colors(): void { root.openColorChooser() }
     // Sets the color theme by its id (presets.js); "omarchy" for the theme's own colors.
@@ -596,7 +506,6 @@ Item {
       root.setSetting("color_theme", id === Presets.OMARCHY ? undefined : id)
       return "ok"
     }
-    function reloadPalette(): void { root.reloadPalette() }
     function stopScreensaver(): void { root.stopScreensaver() }
     function set(name: string, value: string): string {
       return root.setFeature(name, value === "on" || value === "true") ? "ok" : "unknown: " + name
@@ -620,8 +529,8 @@ Item {
       required property var modelData
 
       readonly property var hyprMonitor: Hyprland.monitorFor(modelData)
-      readonly property bool covered: root.config.pauseWhenCovered
-        && !!(hyprMonitor && hyprMonitor.activeWorkspace && hyprMonitor.activeWorkspace.hasFullscreen)
+      // A fullscreen window hides the background: stop under it.
+      readonly property bool covered: !!(hyprMonitor && hyprMonitor.activeWorkspace && hyprMonitor.activeWorkspace.hasFullscreen)
 
       screen: modelData
       visible: root.active && !covered
@@ -638,18 +547,10 @@ Item {
       // background picker.
       mask: Region {}
 
-      Rectangle {
-        anchors.fill: parent
-        color: "black"
-        opacity: root.config.backdropOpacity
-        visible: root.config.backdropOpacity > 0
-      }
-
       RainView {
         anchors.fill: parent
         rain: root
         running: window.visible
-        wakeSerial: root.wakeSerial
       }
     }
   }

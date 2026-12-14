@@ -1,19 +1,15 @@
 .pragma library
 
-// The rain engine of the Windows and macOS Matrix screen savers
-// (matrix-screensaver-win, matrix-screensaver-macos), ported to JS: the same
-// settings, defaults and slider mappings (MatrixSettings), characters
-// (GlyphStyle), stream simulation (RainSimulation) and color tables
-// (RainRenderer). MatrixScreen.qml draws it on the GPU. Pure JS so
+// The rain engine, ported from the author's Matrix screen savers for
+// Windows and macOS: the setting scales, characters, stream simulation and
+// color tables. MatrixScreen.qml draws it on the GPU. Pure JS so
 // `node --test` covers it.
 
 // ---- settings ----------------------------------------------------------------
 
-// Ranges, as in MatrixSettings (settings.js holds the defaults).
-var LEVEL_RANGE = [1, 10]
-var MUTATION_RANGE = [0, 10]
-// Length variance and speed spread go to twice the other versions' maximums
-// (the High variance, settings.js VARIANCES).
+// The engine's scales. settings.js maps the panel's steps onto them: speed
+// 1-4, density 2-5, trail length 3-5 and glyph changes 3-7 of 1-10, and the
+// spreads below (VARIANCES).
 var VARIANCE_RANGE = [0, 200]
 var SPREAD_RANGE = [0, 600]
 
@@ -47,7 +43,7 @@ function mutationsPerCellPerSecond(s) { return s.mutationRate * 0.05 }
 
 // ---- characters ----------------------------------------------------------------
 
-// Menu order and names, as in GlyphStyle.
+// Menu order and names.
 var GLYPH_STYLES = [
   { id: "alphanumeric", label: "Alphanumeric" },
   { id: "hex", label: "Hexadecimal" },
@@ -57,14 +53,8 @@ var GLYPH_STYLES = [
   { id: "everything", label: "Everything" }
 ]
 
-// Earlier names: Classic (all printable ASCII) is Alphanumeric now,
-// Katakana (Enhanced) and (Film) are Katakana, and Katakana (Combined) is
-// Everything.
-var GLYPH_STYLE_ALIASES = { classic: "alphanumeric", katakanaenhanced: "katakana", katakanafilm: "katakana", mixed: "everything" }
-
 function glyphStyle(id) {
   var key = String(id === undefined || id === null ? "" : id).trim().toLowerCase()
-  if (GLYPH_STYLE_ALIASES.hasOwnProperty(key)) return GLYPH_STYLE_ALIASES[key]
   for (var i = 0; i < GLYPH_STYLES.length; i++) if (GLYPH_STYLES[i].id.toLowerCase() === key) return GLYPH_STYLES[i].id
   return "alphanumeric"
 }
@@ -81,7 +71,7 @@ var LATIN_CAPITALS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")
 var SYMBOLS = ":.\"=*+-<>|¦".split("")
 // Letters from Latin (accented), Greek, Cyrillic, Hebrew, Arabic, Armenian,
 // Georgian and Runic: the standalone letters only (Unicode categories Lu,
-// Ll and Lo), as the other versions filter them.
+// Ll and Lo).
 var WORLD_LETTERS = (
   "\u00c0\u00c1\u00c2\u00c3\u00c4\u00c5\u00c6\u00c7\u00c8\u00c9\u00ca\u00cb\u00cc\u00cd\u00ce\u00cf" +
   "\u00d0\u00d1\u00d2\u00d3\u00d4\u00d5\u00d6\u00d8\u00d9\u00da\u00db\u00dc\u00dd\u00de\u00df\u00e0" +
@@ -150,21 +140,20 @@ var COLUMN_PITCH = 1.5
 
 function defaultRandom() { return Math.random() }
 
-// A COLUMNS x ROWS grid of glyph indices plus the streams falling through
-// each column. `s` is a resolved settings object (Settings.resolve()).
-// The simulation decides when streams start, how long and fast they are,
-// and moves them; the shader works out everything per cell from that: which
-// stream lights it, how brightly, and its glyph (a new one each time a head
-// passes, changing at the glyph-change rate), as the other versions' cells do.
+// The streams falling through each column of a COLUMNS x ROWS grid. `s` is
+// a resolved settings object (Settings.resolve()). The simulation decides
+// when streams start, how long and fast they are, and moves them; the shader
+// works out everything per cell from that: which stream lights it, how
+// brightly, and its glyph (a new one each time a head passes, changing at
+// the glyph-change rate).
 //
 // random() returns a float in [0, 1).
-function create(columns, rows, glyphCount, s, random) {
+function create(columns, rows, s, random) {
   columns = Math.max(columns | 0, 1)
   rows = Math.max(rows | 0, 1)
   var sim = {
     columns: columns,
     rows: rows,
-    glyphCount: Math.max(glyphCount | 0, 1),
     settings: s,
     random: random || defaultRandom,
     lanes: [],
@@ -284,8 +273,7 @@ var SPECTRUM_BINS = 24
 // How a stream's cells pick their color bin (the shader's `coloring`).
 var SINGLE = 0
 var RAINBOW = 1
-var PER_STREAM = 2
-var SPECTRUM = 3
+var SPECTRUM = 2
 
 function rgb(hex) {
   var h = String(hex || "#000000").replace("#", "")
@@ -342,8 +330,9 @@ function shades(color, head) {
   return out
 }
 
-// Shades for one point of a blended spectrum: light near the head, the
-// family's dark shade toward the tail, with a gentler brightness fade.
+// Shades for one point of a spectrum: light near the head, the family's
+// dark shade toward the tail, with a gentler brightness fade. Multi-color
+// themes blend along each stream through these.
 function spectrumShades(families, h, head) {
   var out = []
   for (var level = 0; level < LEVELS; level++) {
@@ -358,7 +347,7 @@ function spectrumShades(families, h, head) {
 // [bin][level] (LEVELS + 1 levels, the last the head), glow: hex per bin }.
 // scheme: { kind: "solid"|"rainbow"|"families", color, families: [[hex]],
 // head: hex }.
-function colorTable(scheme, blendColors) {
+function colorTable(scheme) {
   var head = rgb(scheme.head || "#ffffff")
   var coloring, bases, table
   if (scheme.kind === "rainbow") {
@@ -368,19 +357,13 @@ function colorTable(scheme, blendColors) {
     table = bases.map(function (b) { return shades(b, head) })
   } else if (scheme.kind === "families" && scheme.families && scheme.families.length > 0) {
     var families = scheme.families.map(function (f) { return f.map(rgb) })
-    if (blendColors) {
-      coloring = SPECTRUM
-      bases = []
-      table = []
-      for (var k = 0; k < SPECTRUM_BINS; k++) {
-        var h = k / (SPECTRUM_BINS - 1)
-        bases.push(sample(families, h, 0.5))
-        table.push(spectrumShades(families, h, head))
-      }
-    } else {
-      coloring = PER_STREAM
-      bases = [].concat.apply([], families)
-      table = bases.map(function (b) { return shades(b, head) })
+    coloring = SPECTRUM
+    bases = []
+    table = []
+    for (var k = 0; k < SPECTRUM_BINS; k++) {
+      var h = k / (SPECTRUM_BINS - 1)
+      bases.push(sample(families, h, 0.5))
+      table.push(spectrumShades(families, h, head))
     }
   } else {
     coloring = SINGLE

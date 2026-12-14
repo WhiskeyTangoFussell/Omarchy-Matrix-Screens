@@ -2,7 +2,7 @@ import Quickshell
 import QtQuick
 import "rain.js" as Rain
 
-// The rain of the Windows and macOS Matrix screen savers, rendered on the GPU.
+// The matrix rain, rendered on the GPU.
 //
 //   rain.js        — the simulation: when streams start in each column of
 //                    the COLUMNS x ROWS grid, how long and fast they are,
@@ -26,34 +26,30 @@ import "rain.js" as Rain
 // ratio and antialiases fills, so a square's edges smear into its neighbours
 // on a scaled monitor. Each square is therefore stateCellSize logical pixels,
 // and the shader reads the texel at each square's center, which no edge
-// touches. Nothing depends on knowing the ratio, which some surfaces (the
-// session lock) don't report.
+// touches. Nothing depends on knowing the ratio, which not every surface
+// reports.
 //
 // Nothing here depends on the Omarchy shell; RainView.qml binds it to the
 // plugin's settings.
 Item {
   id: root
 
-  // Resolved text and display settings (Settings.resolve() output, or any
-  // object with the same camelCase fields).
+  // The resolved settings (Settings.withPower() output).
   property var display: ({})
   // What to color with: Settings.scheme() output.
   property var scheme: ({ kind: "solid", color: "#00ff40", head: "#ffffff" })
   property int frameRate: 30
 
-  // Bump to restart the rain from outside (IPC).
+  // Bump to restart the rain from an empty screen.
   property int wakeSerial: 0
   property bool running: true
-  property real rainOpacity: 1.0
-  property bool profile: false
 
-  // Typography (the plugin always draws the bundled face, bold).
+  // Drawn bold.
   property string fontFamily: "monospace"
   property int fontPixelSize: 16
-  property bool boldFont: true
 
   readonly property string glyphStyle: Rain.glyphStyle(display.glyphStyle)
-  readonly property var colorTable: Rain.colorTable(scheme, display.blendColors !== false)
+  readonly property var colorTable: Rain.colorTable(scheme)
 
   // Side of each square in the state canvases, in logical pixels.
   readonly property int stateCellSize: 2
@@ -66,12 +62,12 @@ Item {
     id: metrics
     font.family: root.fontFamily
     font.pixelSize: root.fontPixelSize
-    font.bold: root.boldFont
+    font.bold: true
   }
 
   // The glyphs this style draws in this font: { glyphs: [{ ch, mirrored }],
   // advance }. Glyphs much wider than the font's '0' (from a fallback font)
-  // would widen every column, so they're left out, as in the other versions.
+  // would widen every column, so they're left out.
   readonly property var glyphTable: {
     var applied = metrics.font
     var zero = metrics.advanceWidth("0")
@@ -109,11 +105,6 @@ Item {
   readonly property int atlasColumns: Math.max(1, Math.min(glyphCount, Math.ceil(Math.sqrt(glyphCount * cellHeight / cellWidth))))
   readonly property int atlasRows: Math.max(1, Math.ceil(glyphCount / atlasColumns))
 
-  readonly property Profiler profiler: Profiler {
-    enabled: root.profile
-    grid: root.cols + "x" + root.rows + " cells " + root.cellWidth + "x" + root.cellHeight
-  }
-
   // ---------------------------------------------------------------- engine
 
   property var sim: null
@@ -133,7 +124,7 @@ Item {
   function rebuild() {
     if (width <= 0 || height <= 0) return
     var s = root.display
-    var next = Rain.create(cols, rows, glyphCount, s)
+    var next = Rain.create(cols, rows, s)
     Rain.prewarm(next)
     // Everything is painted afresh below.
     Rain.takeChanged(next, function () {})
@@ -150,11 +141,9 @@ Item {
     // Motion follows real time; a long gap (hidden, suspended) doesn't jump.
     var dt = Math.min(Math.max((now - lastStep) / 1000, 0), 0.25)
     lastStep = now
-    var t0 = profiler.now()
     sim.settings = root.display
     Rain.step(sim, dt)
     time = sim.time
-    profiler.tick(t0, profiler.now(), profiler.now())
     if (sim.changedCount > 0 || sim.time - streamBase >= rebaseSeconds
         || Rain.rowsPerSecond(root.display) !== streamRowsPerSecond)
       streamCanvas.requestPaint()
@@ -174,10 +163,8 @@ Item {
   // without the flag ends a column's list.
   function paintStreams(ctx) {
     if (!sim || sim.columns !== cols) return
-    var t0 = profiler.now()
     var rps = Rain.rowsPerSecond(root.display)
     var full = fullStreamPaint || sim.time - streamBase >= rebaseSeconds || rps !== streamRowsPerSecond
-    var painted = 0
     if (full) {
       fullStreamPaint = false
       streamBase = sim.time
@@ -185,11 +172,10 @@ Item {
       Rain.takeChanged(sim, function () {})
       ctx.fillStyle = "#000000"
       ctx.fillRect(0, 0, streamCanvas.width, streamCanvas.height)
-      for (var c = 0; c < sim.columns; c++) painted += paintColumn(ctx, c)
+      for (var c = 0; c < sim.columns; c++) paintColumn(ctx, c)
     } else {
-      Rain.takeChanged(sim, function (c) { painted += paintColumn(ctx, c) })
+      Rain.takeChanged(sim, function (c) { paintColumn(ctx, c) })
     }
-    profiler.paint(t0, painted)
   }
 
   function paintColumn(ctx, c) {
@@ -219,7 +205,6 @@ Item {
       ctx.fillStyle = "#000000"
       ctx.fillRect(c * s, 3 * n * s, s, 3 * (streamSlots - n) * s)
     }
-    return n
   }
 
   function paintPalette(ctx) {
@@ -243,7 +228,7 @@ Item {
     ctx.fillStyle = "#ffffff"
     ctx.textAlign = "left"
     ctx.textBaseline = "alphabetic"
-    ctx.font = (boldFont ? "bold " : "") + fontPixelSize + "px \"" + fontFamily + "\""
+    ctx.font = "bold " + fontPixelSize + "px \"" + fontFamily + "\""
     for (var i = 0; i < glyphs.length; i++) {
       var g = glyphs[i]
       var x = (i % atlasColumns) * cellWidth
@@ -341,7 +326,6 @@ Item {
     id: effect
     anchors.fill: parent
     visible: root.sim !== null
-    opacity: root.rainOpacity
     blending: true
 
     property vector2d itemSize: Qt.vector2d(width, height)
@@ -359,9 +343,8 @@ Item {
     property real streamTime: root.time - root.streamBase
     property real glyphCount: root.glyphCount
     property real glyphChanges: Rain.mutationsPerCellPerSecond(root.display)
-    // gliding, bright heads, fade trails, glow
-    property vector4d flags: Qt.vector4d(root.display.glidingMotion !== false ? 1 : 0, root.display.brightHeads !== false ? 1 : 0,
-      root.display.fadeTrails !== false ? 1 : 0, root.display.glow !== false ? 1 : 0)
+    // gliding heads, head glow
+    property vector2d flags: Qt.vector2d(root.display.glidingMotion ? 1 : 0, root.display.glow ? 1 : 0)
     property var streamTex: streamCanvas
     property var paletteTex: paletteCanvas
     property var atlasTex: atlasCanvas
