@@ -41,7 +41,8 @@ function lengthFactorRange(s) {
 // only ever adds speed: 150% → 1.0...2.5.
 function speedFactorRange(s) { return [1, 1 + clamp(s.speedSpread, SPREAD_RANGE[0], SPREAD_RANGE[1]) / 100] }
 
-// Probability per second that any single cell swaps to a new glyph.
+// How often per second any single cell swaps to a new glyph (the shader
+// works the changes out per cell).
 function mutationsPerCellPerSecond(s) { return s.mutationRate * 0.05 }
 
 // ---- characters ----------------------------------------------------------------
@@ -147,6 +148,11 @@ function defaultRandom() { return Math.random() }
 
 // A COLUMNS x ROWS grid of glyph indices plus the streams falling through
 // each column. `s` is a resolved settings object (Settings.resolve()).
+// The simulation decides when streams start, how long and fast they are,
+// and moves them; the shader works out everything per cell from that: which
+// stream lights it, how brightly, and its glyph (a new one each time a head
+// passes, changing at the glyph-change rate), as the other versions' cells do.
+//
 // random() returns a float in [0, 1).
 function create(columns, rows, glyphCount, s, random) {
   columns = Math.max(columns | 0, 1)
@@ -157,16 +163,14 @@ function create(columns, rows, glyphCount, s, random) {
     glyphCount: Math.max(glyphCount | 0, 1),
     settings: s,
     random: random || defaultRandom,
-    cells: new Uint16Array(columns * rows),
     lanes: [],
     cooldowns: new Float64Array(columns),
-    // Cells given a new glyph since the renderer last looked.
-    dirty: new Int32Array(columns * rows),
-    dirtyFlags: new Uint8Array(columns * rows),
-    dirtyCount: 0,
+    // Columns whose streams started or ended since the renderer last looked.
+    changed: new Int32Array(columns),
+    changedFlags: new Uint8Array(columns),
+    changedCount: 0,
     time: 0
   }
-  for (var i = 0; i < sim.cells.length; i++) sim.cells[i] = randomGlyph(sim)
   // Stagger the first wave so the screen fills in like cmatrix does.
   var stagger = Math.max(meanSpawnInterval(s), 1.5)
   for (var c = 0; c < columns; c++) {
@@ -177,32 +181,31 @@ function create(columns, rows, glyphCount, s, random) {
 }
 
 function randomInt(sim, n) { return Math.floor(sim.random() * n) }
-function randomGlyph(sim) { return randomInt(sim, sim.glyphCount) }
 
-function setGlyph(sim, index) {
-  sim.cells[index] = randomGlyph(sim)
-  if (!sim.dirtyFlags[index] && sim.dirtyCount < sim.dirty.length) {
-    sim.dirtyFlags[index] = 1
-    sim.dirty[sim.dirtyCount++] = index
-  }
+function markChanged(sim, c) {
+  if (sim.changedFlags[c]) return
+  sim.changedFlags[c] = 1
+  sim.changed[sim.changedCount++] = c
 }
 
-// Hands the renderer the cells changed since the last call.
-function takeDirty(sim, fn) {
-  for (var i = 0; i < sim.dirtyCount; i++) {
-    var index = sim.dirty[i]
-    sim.dirtyFlags[index] = 0
-    fn(index)
+// Hands the renderer the columns whose streams changed since the last call.
+function takeChanged(sim, fn) {
+  for (var i = 0; i < sim.changedCount; i++) {
+    var c = sim.changed[i]
+    sim.changedFlags[c] = 0
+    fn(c)
   }
-  sim.dirtyCount = 0
+  sim.changedCount = 0
 }
+
+// Rows per second a stream travels at.
+function velocity(s, stream) { return rowsPerSecond(s) * stream.speed }
 
 // Advances the simulation by dt seconds.
 function step(sim, dt) {
   var s = sim.settings
   var distance = rowsPerSecond(s) * dt
   for (var c = 0; c < sim.columns; c++) advance(sim, c, distance, dt)
-  mutate(sim, dt)
   sim.time += dt
 }
 
@@ -224,16 +227,12 @@ function advance(sim, c, distance, dt) {
   var s = sim.settings
   var lane = sim.lanes[c]
   var rows = sim.rows
-  var gliding = s.glidingMotion
-  for (var k = 0; k < lane.length; k++) {
-    var stream = lane[k]
-    stream.head += distance * stream.speed
-    var reached = Math.floor(stream.head) + (gliding ? 1 : 0)
-    for (var row = stream.litHead + 1; row <= reached && row < rows; row++) setGlyph(sim, row * sim.columns + c)
-    stream.litHead = Math.max(stream.litHead, reached)
-  }
+  for (var k = 0; k < lane.length; k++) lane[k].head += distance * lane[k].speed
   // Streams never overlap, so the oldest is always the lowest and leaves first.
-  while (lane.length > 0 && lane[0].head - lane[0].length >= rows) lane.shift()
+  while (lane.length > 0 && lane[0].head - lane[0].length >= rows) {
+    lane.shift()
+    markChanged(sim, c)
+  }
 
   var topIsClear = lane.length === 0 || lane[lane.length - 1].head - lane[lane.length - 1].length >= 1
   if (!topIsClear) return
@@ -245,12 +244,13 @@ function advance(sim, c, distance, dt) {
   if (lane.length > 0) speed = Math.min(speed, maxFollowSpeed(sim, lane[lane.length - 1]))
   lane.push({
     // Gliding heads start one row up so the first cell fades in.
-    head: gliding ? -1 : 0,
+    head: s.glidingMotion ? -1 : 0,
     length: randomLength(sim),
-    litHead: -1,
     speed: speed,
+    // Picks the stream's colors and, with its cells, its glyphs.
     variant: randomInt(sim, 65536)
   })
+  markChanged(sim, c)
   sim.cooldowns[c] = -meanSpawnInterval(s) * Math.log(1 - sim.random())
 }
 
@@ -261,13 +261,6 @@ function maxFollowSpeed(sim, ahead) {
   var remaining = sim.rows - tail
   if (remaining <= 0) return Infinity
   return ahead.speed * (1 + (tail - 1) / remaining)
-}
-
-function mutate(sim, dt) {
-  var expected = sim.cells.length * mutationsPerCellPerSecond(sim.settings) * dt
-  var count = Math.floor(expected)
-  if (sim.random() < expected - count) count++
-  for (var i = 0; i < count; i++) setGlyph(sim, randomInt(sim, sim.cells.length))
 }
 
 function randomLength(sim) {

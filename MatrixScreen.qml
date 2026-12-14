@@ -4,21 +4,23 @@ import "rain.js" as Rain
 
 // The rain of the Windows and macOS Matrix screen savers, rendered on the GPU.
 //
-//   rain.js        — the simulation: a COLUMNS x ROWS grid of glyphs and the
-//                    streams falling through each column, advanced by real
-//                    time every frame.
-//   cellCanvas     — one small square per cell: R, G = glyph index. Only
-//                    cells that got a new glyph are repainted.
-//   streamCanvas   — per column, two squares per stream: its head position,
-//                    length and random variant. Rewritten every frame; it is
-//                    tiny (columns x 2 x streams per column).
+//   rain.js        — the simulation: when streams start in each column of
+//                    the COLUMNS x ROWS grid, how long and fast they are,
+//                    advanced by real time every frame.
+//   streamCanvas   — per column, three squares per stream: where its head
+//                    was at `streamBase` and its speed, its length, and its
+//                    random variant. The shader moves the heads itself, so a
+//                    column is only rewritten when a stream starts or ends,
+//                    and every column every REBASE seconds.
 //   paletteCanvas  — the color table (rain.js colorTable): a row per color
 //                    bin, a square per brightness level, then the glow color.
 //   atlasCanvas    — every glyph of the character set drawn once, white,
 //                    mirrored copies flipped.
 //   effect         — a fragment shader that works out each pixel's cell,
-//                    which stream lights it and how brightly, its color bin,
-//                    and the head glow, then samples the atlas.
+//                    which stream lights it and how brightly, the cell's
+//                    glyph (hashed from the cell, that stream and the
+//                    glyph-change clock), its color bin and the head glow,
+//                    then samples the atlas.
 //
 // A Canvas allocates its image at item size x the window's device pixel
 // ratio and antialiases fills, so a square's edges smear into its neighbours
@@ -116,9 +118,18 @@ Item {
   // ---------------------------------------------------------------- engine
 
   property var sim: null
-  property bool fullRepaint: true
   property real lastStep: 0
   property real time: 0
+
+  // Stream heads are sent as where they were at streamBase (simulation
+  // seconds) plus a velocity; the shader adds velocity x (time - base).
+  // Every REBASE seconds (and when the speed changes) the base moves up and
+  // every column is rewritten, which keeps the numbers small enough for
+  // the 16-bit encoding below.
+  readonly property real rebaseSeconds: 4
+  property real streamBase: 0
+  property real streamRowsPerSecond: 0
+  property bool fullStreamPaint: true
 
   function rebuild() {
     if (width <= 0 || height <= 0) return
@@ -126,12 +137,11 @@ Item {
     var next = Rain.create(cols, rows, glyphCount, s)
     Rain.prewarm(next)
     // Everything is painted afresh below.
-    Rain.takeDirty(next, function () {})
+    Rain.takeChanged(next, function () {})
     sim = next
     time = next.time
     lastStep = Date.now()
-    fullRepaint = true
-    cellCanvas.requestPaint()
+    fullStreamPaint = true
     streamCanvas.requestPaint()
   }
 
@@ -146,8 +156,9 @@ Item {
     Rain.step(sim, dt)
     time = sim.time
     profiler.tick(t0, profiler.now(), profiler.now())
-    cellCanvas.requestPaint()
-    streamCanvas.requestPaint()
+    if (sim.changedCount > 0 || sim.time - streamBase >= rebaseSeconds
+        || Rain.rowsPerSecond(root.display) !== streamRowsPerSecond)
+      streamCanvas.requestPaint()
   }
 
   // Two hex digits per byte, for fillStyle strings.
@@ -157,59 +168,59 @@ Item {
     return out
   }
 
-  function paintCells(ctx) {
-    if (!sim || sim.columns !== cols || sim.rows !== rows) return
+  // Per stream, three squares down the column: A = head at streamBase,
+  // (head + 1024) x 32 (16 bits), then the length's low byte; B = velocity
+  // in rows per second x 256 (16 bits), then the length's high 7 bits with
+  // bit 7 "a stream is here"; C = the variant (16 bits). The first slot
+  // without the flag ends a column's list.
+  function paintStreams(ctx) {
+    if (!sim || sim.columns !== cols) return
     var t0 = profiler.now()
-    var s = stateCellSize
-    var h = hexBytes
-    var cells = sim.cells
-    var columns = sim.columns
+    var rps = Rain.rowsPerSecond(root.display)
+    var full = fullStreamPaint || sim.time - streamBase >= rebaseSeconds || rps !== streamRowsPerSecond
     var painted = 0
-    function paint(index) {
-      var glyph = cells[index]
-      var c = index % columns
-      ctx.fillStyle = "#" + h[glyph & 255] + h[glyph >> 8] + "00"
-      ctx.fillRect(c * s, (index - c) / columns * s, s, s)
-      painted++
-    }
-    if (fullRepaint) {
-      fullRepaint = false
-      Rain.takeDirty(sim, function () {})
-      for (var i = 0; i < cells.length; i++) paint(i)
+    if (full) {
+      fullStreamPaint = false
+      streamBase = sim.time
+      streamRowsPerSecond = rps
+      Rain.takeChanged(sim, function () {})
+      ctx.fillStyle = "#000000"
+      ctx.fillRect(0, 0, streamCanvas.width, streamCanvas.height)
+      for (var c = 0; c < sim.columns; c++) painted += paintColumn(ctx, c)
     } else {
-      Rain.takeDirty(sim, paint)
+      Rain.takeChanged(sim, function (c) { painted += paintColumn(ctx, c) })
     }
     profiler.paint(t0, painted)
   }
 
-  // Per stream: square A = head * 64 + 128 (16 bits, so a gliding head's
-  // fraction survives; stepped mode sends the lit row), length low byte;
-  // square B = length high byte, variant low byte, then bit 0 the variant's
-  // ninth bit and bit 1 "a stream is here". The first empty slot ends a
-  // column's list.
-  function paintStreams(ctx) {
-    if (!sim || sim.columns !== cols) return
+  function paintColumn(ctx, c) {
     var s = stateCellSize
     var h = hexBytes
-    var gliding = root.display.glidingMotion !== false
-    var slots = streamSlots
-    for (var c = 0; c < sim.columns; c++) {
-      var lane = sim.lanes[c]
-      var n = Math.min(lane.length, slots)
-      for (var k = 0; k < n; k++) {
-        var st = lane[k]
-        var head = Math.max(0, Math.min(65535, Math.round(((gliding ? st.head : st.litHead) + 2) * 64)))
-        var length = Math.min(st.length, 65535)
-        ctx.fillStyle = "#" + h[head >> 8] + h[head & 255] + h[length & 255]
-        ctx.fillRect(c * s, 2 * k * s, s, s)
-        ctx.fillStyle = "#" + h[length >> 8] + h[st.variant & 255] + h[2 | ((st.variant >> 8) & 1)]
-        ctx.fillRect(c * s, (2 * k + 1) * s, s, s)
-      }
-      if (n < slots) {
-        ctx.fillStyle = "#000000"
-        ctx.fillRect(c * s, (2 * n + 1) * s, s, s)
-      }
+    var settings = root.display
+    var age = sim.time - streamBase
+    var lane = sim.lanes[c]
+    var n = Math.min(lane.length, streamSlots)
+    for (var k = 0; k < n; k++) {
+      var st = lane[k]
+      var v = Rain.velocity(settings, st)
+      var head = Math.max(0, Math.min(65535, Math.round((st.head - v * age + 1024) * 32)))
+      var vel = Math.max(0, Math.min(65535, Math.round(v * 256)))
+      var length = Math.min(st.length, 32767)
+      var variant = st.variant & 65535
+      var y = 3 * k * s
+      ctx.fillStyle = "#" + h[head >> 8] + h[head & 255] + h[length & 255]
+      ctx.fillRect(c * s, y, s, s)
+      ctx.fillStyle = "#" + h[vel >> 8] + h[vel & 255] + h[128 | (length >> 8)]
+      ctx.fillRect(c * s, y + s, s, s)
+      ctx.fillStyle = "#" + h[variant >> 8] + h[variant & 255] + "00"
+      ctx.fillRect(c * s, y + 2 * s, s, s)
     }
+    // Clears the rest of the column's flags (a stream that ended).
+    if (n < streamSlots) {
+      ctx.fillStyle = "#000000"
+      ctx.fillRect(c * s, 3 * n * s, s, 3 * (streamSlots - n) * s)
+    }
+    return n
   }
 
   function paintPalette(ctx) {
@@ -289,27 +300,16 @@ Item {
   // providers, so there is no intermediate offscreen pass.
 
   Canvas {
-    id: cellCanvas
-    width: root.cols * root.stateCellSize
-    height: root.rows * root.stateCellSize
-    visible: false
-    renderStrategy: Canvas.Immediate
-    renderTarget: Canvas.Image
-    smooth: false
-    onPaint: root.paintCells(getContext("2d"))
-    onWidthChanged: root.fullRepaint = true
-    onHeightChanged: root.fullRepaint = true
-  }
-
-  Canvas {
     id: streamCanvas
     width: root.cols * root.stateCellSize
-    height: 2 * root.streamSlots * root.stateCellSize
+    height: 3 * root.streamSlots * root.stateCellSize
     visible: false
     renderStrategy: Canvas.Immediate
     renderTarget: Canvas.Image
     smooth: false
     onPaint: root.paintStreams(getContext("2d"))
+    onWidthChanged: root.fullStreamPaint = true
+    onHeightChanged: root.fullStreamPaint = true
   }
 
   Canvas {
@@ -354,11 +354,15 @@ Item {
     property real streamSlots: root.streamSlots
     property real bins: root.colorTable.bins
     property real coloring: root.colorTable.coloring
-    property real time: root.time
+    // Rainbow drift and the glyph-change clock; wrapped so a float keeps
+    // its precision (both line up again after an hour).
+    property real time: root.time % 3600
+    property real streamTime: root.time - root.streamBase
+    property real glyphCount: root.glyphCount
+    property real glyphChanges: Rain.mutationsPerCellPerSecond(root.display)
     // gliding, bright heads, fade trails, glow
     property vector4d flags: Qt.vector4d(root.display.glidingMotion !== false ? 1 : 0, root.display.brightHeads !== false ? 1 : 0,
       root.display.fadeTrails !== false ? 1 : 0, root.display.glow !== false ? 1 : 0)
-    property var cellTex: cellCanvas
     property var streamTex: streamCanvas
     property var paletteTex: paletteCanvas
     property var atlasTex: atlasCanvas

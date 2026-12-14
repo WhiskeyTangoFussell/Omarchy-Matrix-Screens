@@ -72,7 +72,6 @@ test("streams in a column never overlap, stay at least 3 long and keep glyphs in
       }
     }
   }
-  for (const g of sim.cells) assert.ok(g < 94)
 })
 
 test("prewarm leaves a full screen; density sets how full", () => {
@@ -97,15 +96,31 @@ test("speed variance: base speed is the floor", () => {
   for (const v of speeds) assert.ok(v >= 1 && v <= 2)
 })
 
-test("new glyphs and glyph changes are reported as dirty cells", () => {
-  const sim = R.create(10, 10, 5, S.resolve({ mutation_rate: 10 }, null, null), seeded(9))
-  R.takeDirty(sim, () => {})
-  R.step(sim, 1)
+test("columns are reported when a stream starts or ends, not while streams move", () => {
+  const sim = R.create(20, 10, 5, S.resolve({ density: 10 }, null, null), seeded(9))
+  R.prewarm(sim)
+  R.takeChanged(sim, () => {})
+  const counts = sim.lanes.map(l => l.length)
+  const ids = sim.lanes.map(l => l.map(st => st.variant).join())
+  R.step(sim, 1 / 30)
   const seen = []
-  R.takeDirty(sim, i => seen.push(i))
-  assert.ok(seen.length >= 30)         // 50 changes in 100 cells, minus repeats
+  R.takeChanged(sim, c => seen.push(c))
   assert.equal(new Set(seen).size, seen.length)
-  assert.equal(sim.dirtyCount, 0)
+  for (let c = 0; c < 20; c++) {
+    const same = sim.lanes[c].map(st => st.variant).join() === ids[c]
+    assert.equal(seen.includes(c), !same, `column ${c}: ${counts[c]} → ${sim.lanes[c].length}`)
+  }
+  assert.equal(sim.changedCount, 0)
+})
+
+test("heads move at a steady velocity between steps, so the shader can extrapolate", () => {
+  const sim = R.create(10, 200, 5, defaults, seeded(4))
+  R.prewarm(sim)
+  const st = sim.lanes.flat()[0]
+  const start = st.head
+  const v = R.velocity(sim.settings, st)
+  for (let i = 0; i < 10; i++) R.step(sim, 0.01 + i * 0.003)
+  near(st.head, start + v * (0.1 + 0.003 * 45), 1e-9)
 })
 
 test("color tables follow RainRenderer", () => {
