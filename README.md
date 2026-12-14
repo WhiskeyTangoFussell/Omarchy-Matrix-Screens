@@ -130,7 +130,7 @@ If a rain tile was your background, pick another one.
 
 `rain.js` is the rain engine (setting scales, characters, stream simulation and color tables), ported from the author's Windows and macOS screen savers. `MatrixScreen.qml` sends each stream to the GPU once, when it starts (where its head is and how fast it falls), and a fragment shader moves the heads and works out every pixel's glyph, brightness, color and glow, so the CPU's share per frame is just the simulation; `RainView.qml` binds it to the settings. `Service.qml` hosts `Rain.qml`, which runs the background (bottom layer), the screensaver (overlay layer), the tiles and the IPC. `RainSettings.qml` reads `settings.json` and the theme's colors (`ThemeSource.qml`); `presets.js` holds the color themes. `Panel.qml` is the bar icon. The panel keeps its own `RainSettings` and talks to the service over IPC. `SettingsSection.qml` is the panel's settings. `bin/matrix-screens` is the command line and draws the tiles.
 
-For the screensaver, the plugin starts the rain when Omarchy's idle service begins the screensaver, and runs a marker process that Omarchy's launcher sees as "already running". Activity ends the idle cycle and closes the rain.
+For the screensaver, the plugin takes over whenever Omarchy's own screensaver starts, so Omarchy still decides when (its idle timeout, apps that keep the screen awake, and its screensaver toggle): it notices the start through the lock file Omarchy's screensaver writes, covers the screen with the rain and closes Omarchy's. A marker process makes further launches see a screensaver already running. Any input closes the rain.
 
 ## Development
 

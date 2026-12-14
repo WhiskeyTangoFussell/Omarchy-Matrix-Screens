@@ -19,11 +19,11 @@ import "presets.js" as Presets
 // back the way it was (background_on in settings.json).
 //
 // Screensaver: a RainView on the `Overlay` layer of every monitor. With
-// `screensaver` on, it starts when Omarchy's idle service starts the
-// screensaver, and a marker process makes omarchy-launch-screensaver see a
-// screensaver running and step aside. It closes on any input, when the idle
-// cycle ends, when the session locks, or when another screensaver's window
-// appears.
+// `screensaver` on, it takes over whenever Omarchy's screensaver starts (so
+// Omarchy's idle timing, idle inhibitors and screensaver switch all still
+// decide when): it covers the screen and closes Omarchy's, and a marker
+// process makes further launches step aside. It closes on any input or when
+// the session locks.
 //
 // Colors: the chosen color theme; Omarchy Theme (the default) takes the
 // active theme's own colors (ThemeSource.qml, presets.js).
@@ -260,22 +260,18 @@ Item {
 
   // ----------------------------------------------------------- screensaver
 
-  readonly property var idleService: shell && shell.serviceFor ? shell.serviceFor("omarchy.idle") : null
-
   property bool screensaverShowing: false
   // Bumped on every start, so the rain starts from an empty screen.
   property int screensaverSerial: 0
-  property bool screensaverFromIdle: false
   // Omarchy's own on/off switch for the screensaver.
   property bool screensaverToggledOff: false
 
-  function startScreensaver(fromIdle) {
+  function startScreensaver() {
     if (root.screensaverShowing || root.lockedNow) return
-    root.screensaverFromIdle = fromIdle
     root.screensaverSerial++
     root.screensaverShowing = true
-    // Omarchy's launcher checks `pgrep -f org.omarchy.screensaver` first and
-    // steps aside when it matches; this process is what it finds.
+    // Omarchy's launcher looks for a process named org.omarchy.screensaver
+    // first and steps aside when there is one; this is what it finds.
     markerProc.running = true
     // The marker file records that the pointer was hidden here, so a shell
     // that dies mid-screensaver can put it back next start (restoreCursor).
@@ -287,7 +283,6 @@ Item {
   function stopScreensaver() {
     if (!root.screensaverShowing) return
     root.screensaverShowing = false
-    root.screensaverFromIdle = false
     markerProc.running = false
     root.cursorAt = ""
     Quickshell.execDetached(["bash", "-c",
@@ -313,33 +308,30 @@ Item {
   Process {
     id: markerProc
     command: ["bash", "-c", "while sleep 3600; do :; done", root.screensaverClass]
-    // Killed from outside (omarchy-system-lock, omarchy-screensaver): the
-    // screensaver is over.
+    // Killed from outside (omarchy-system-lock): the screensaver is over.
     onExited: root.stopScreensaver()
-  }
-
-  Connections {
-    target: root.idleService
-    ignoreUnknownSignals: true
-    function onScreensaverStartedThisCycleChanged() {
-      if (root.idleService.screensaverStartedThisCycle) {
-        if (root.config.screensaver && !root.screensaverToggledOff) root.startScreensaver(true)
-      } else if (root.screensaverFromIdle) {
-        // Activity ended the idle cycle.
-        root.stopScreensaver()
-      }
-    }
   }
 
   onLockedNowChanged: if (lockedNow) stopScreensaver()
 
-  // Another screensaver opened its window after all: it wins.
-  Connections {
-    target: Hyprland
-    function onRawEvent(event) {
-      if (!root.screensaverShowing || String(event.name) !== "openwindow") return
-      if (String(event.data || "").split(",")[2] === root.screensaverClass) root.stopScreensaver()
-    }
+  // Omarchy's screensaver writes its pid into this lock file as it starts
+  // (it doesn't when it steps aside). Plugins can't reach Omarchy's idle
+  // service, so this is how the rain knows the idle screensaver (or a
+  // manual launch) is starting: cover the screen, then close Omarchy's.
+  readonly property string omarchySaverLock: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/omarchy-screensaver.lock"
+
+  FileView {
+    id: omarchySaverWatch
+    path: root.omarchySaverLock
+    watchChanges: true
+    printErrors: false
+    onFileChanged: root.takeOverScreensaver()
+  }
+
+  function takeOverScreensaver() {
+    if (!root.config.screensaver || root.lockedNow) return
+    root.startScreensaver()
+    Quickshell.execDetached(["pkill", "-f", "[/]usr/lib/omarchy-screensaver/omarchy-screensaver"])
   }
 
   // ~/.local/state/omarchy/toggles/screensaver-off (Omarchy's own switch).
@@ -449,6 +441,12 @@ Item {
     }
   }
 
+  Timer {
+    id: lockWatchTimer
+    interval: 1000
+    onTriggered: omarchySaverWatch.reload()
+  }
+
   // ------------------------------------------------------------------ ipc
   //
   //   omarchy-shell matrixscreens status | screensaver | stopScreensaver | colors
@@ -497,7 +495,7 @@ Item {
       })
     }
 
-    function screensaver(): void { root.startScreensaver(false) }
+    function screensaver(): void { root.startScreensaver() }
     function colors(): void { root.openColorChooser() }
     // Sets the color theme by its id (presets.js); "omarchy" for the theme's own colors.
     function colorTheme(name: string): string {
@@ -513,6 +511,10 @@ Item {
   }
 
   Component.onCompleted: {
+    // The lock file only exists once Omarchy's screensaver has run; make it,
+    // so it can be watched from the start.
+    Quickshell.execDetached(["bash", "-c", "touch -a \"$1\"", "matrix-screens", root.omarchySaverLock])
+    lockWatchTimer.start()
     settleTimer.restart()
     if (!root.screensaverShowing) root.restoreCursor()
   }
