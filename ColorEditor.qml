@@ -68,27 +68,20 @@ Column {
   }
 
   // A labeled slider for one setting. The label follows the knob while
-  // dragging; the setting is saved when it's let go. With `choices`, the
-  // slider picks one of them by position, with a tick mark for each.
+  // dragging; the setting is saved when it's let go.
   component SettingSlider: Column {
     id: ss
     property string label: ""
     property string key: ""
     property real minimum: 0
-    property real maximum: choices ? choices.length - 1 : 1
+    property real maximum: 1
     property real step: 1
-    property var choices: null
-    property int tickCount: choices ? choices.length : 0
-    // Formats a value (a position, with choices) for the label.
+    // Formats a value for the label.
     property var format: function (v) { return String(v) }
-    // A label under each tick mark, when given.
-    property var tickLabels: []
-    readonly property var current: root.config[Settings.camel(key)]
-    readonly property real saved: choices ? Math.max(0, choices.indexOf(current)) : Number(current)
+    readonly property real saved: Number(root.config[Settings.camel(key)])
     width: parent ? parent.width : 0
     spacing: root.spacing
-    // With tick labels the value shows there instead.
-    Label { text: ss.label + (ss.tickLabels.length > 1 ? "" : "  " + ss.format(slider.dragging ? Colors.snap(slider.liveValue, ss.step) : ss.saved)) }
+    Label { text: ss.label + "  " + ss.format(slider.dragging ? Colors.snap(slider.liveValue, ss.step) : ss.saved) }
     NoWheelSlider {
       id: slider
       scrollTarget: root.scrollTarget
@@ -97,37 +90,92 @@ Column {
       maximum: ss.maximum
       step: ss.step
       integer: ss.step >= 1
-      tickCount: ss.tickCount
       value: ss.saved
       trackColor: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.2)
       fillColor: root.foreground
       knobColor: root.foreground
-      onReleased: function (v) {
-        var snapped = Colors.snap(v, ss.step)
-        root.set(ss.key, ss.choices ? ss.choices[Math.round(snapped)] : snapped)
-      }
+      onReleased: function (v) { root.set(ss.key, Colors.snap(v, ss.step)) }
     }
+  }
+
+  // A labeled row of choices along a line, e.g. 1 ── 2 ── 3 ── 4. The
+  // chosen one has a box around it; clicking another chooses and saves it.
+  component StepPicker: Column {
+    id: sp
+    property string label: ""
+    property string key: ""
+    // The setting's values, and what each is called on the line.
+    property var values: []
+    property var labels: []
+    readonly property var current: root.config[Settings.camel(key)]
+    width: parent ? parent.width : 0
+    spacing: root.spacing
+    Label { text: sp.label }
     Item {
+      id: line
       width: parent.width
-      height: ss.tickLabels.length > 0 ? tickLabelMetrics.height : 0
-      visible: ss.tickLabels.length > 1
-      Text { id: tickLabelMetrics; visible: false; text: "0"; font.family: root.fontFamily; font.pixelSize: Style.font.caption }
+      height: Math.round(Style.font.body * 2.2)
+      readonly property real padding: Style.space(8)
+      readonly property int count: sp.labels.length
+
+      // Where step i's box sits: the ends flush with the edges, the rest
+      // spread evenly between them.
+      function boxX(i, boxWidth) {
+        if (count < 2) return 0
+        var center = boxWidth / 2 + (width - boxWidth) * i / (count - 1)
+        if (i === 0) return 0
+        if (i === count - 1) return width - boxWidth
+        return center - boxWidth / 2
+      }
+
+      // The line, in pieces between the values.
       Repeater {
-        model: ss.tickLabels
-        Text {
+        model: Math.max(0, line.count - 1)
+        Rectangle {
+          required property int index
+          readonly property var from: steps.itemAt(index)
+          readonly property var to: steps.itemAt(index + 1)
+          visible: !!from && !!to
+          x: from ? from.x + from.width + line.padding / 2 : 0
+          width: to && from ? Math.max(0, to.x - line.padding / 2 - x) : 0
+          height: 1
+          y: Math.round(line.height / 2)
+          color: root.line
+        }
+      }
+
+      Repeater {
+        id: steps
+        model: sp.labels
+        Rectangle {
+          id: step
           required property string modelData
           required property int index
-          readonly property real center: slider.trackX(index / (ss.tickLabels.length - 1))
-          // The end labels line up with the track's ends instead of
-          // hanging past them.
-          x: index === 0 ? Math.max(0, center - implicitWidth / 2)
-            : index === ss.tickLabels.length - 1 ? Math.min(parent.width - implicitWidth, center - implicitWidth / 2)
-            : center - implicitWidth / 2
-          text: modelData
-          color: Math.round(slider.dragging ? slider.liveValue - ss.minimum : ss.saved - ss.minimum) === index ? root.foreground : root.dim
-          font.family: root.fontFamily
-          font.pixelSize: Style.font.caption
-          textFormat: Text.PlainText
+          readonly property bool chosen: sp.values[index] === sp.current
+          width: stepText.implicitWidth + 2 * line.padding
+          height: line.height
+          x: line.boxX(index, width)
+          radius: Style.cornerRadius > 0 ? 4 : 0
+          color: stepMouse.containsMouse && !chosen ? Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.08) : "transparent"
+          border.width: chosen ? 1 : 0
+          border.color: root.foreground
+          Text {
+            id: stepText
+            anchors.centerIn: parent
+            text: step.modelData
+            color: step.chosen ? root.foreground : root.dim
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.body
+            font.bold: step.chosen
+            textFormat: Text.PlainText
+          }
+          MouseArea {
+            id: stepMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.set(sp.key, sp.values[step.index])
+          }
         }
       }
     }
@@ -271,18 +319,9 @@ Column {
       }
     }
 
-    SettingSlider {
-      label: "SPEED"; key: "speed"; minimum: Settings.SPEED_RANGE[0]; maximum: Settings.SPEED_RANGE[1]; step: 1
-      tickCount: maximum - minimum + 1
-      tickLabels: ["1", "2", "3", "4"]
-      format: function (v) { return v.toFixed(0) }
-    }
+    StepPicker { label: "SPEED"; key: "speed"; values: [1, 2, 3, 4]; labels: ["1", "2", "3", "4"] }
     // Speed and length variance together (settings.js VARIANCES).
-    SettingSlider {
-      label: "VARIANCE"; key: "variance"; choices: Settings.VARIANCE_LEVELS
-      tickLabels: ["Low", "Medium", "High"]
-      format: function (v) { return tickLabels[Math.round(v)] }
-    }
+    StepPicker { label: "VARIANCE"; key: "variance"; values: Settings.VARIANCE_LEVELS; labels: ["Low", "Medium", "High"] }
     SettingSlider { label: "DENSITY"; key: "density"; minimum: 1; maximum: 10; step: 0.5; format: function (v) { return v.toFixed(1) } }
     SettingSlider { label: "TRAIL LENGTH"; key: "trail_length"; minimum: 1; maximum: 10; step: 1; format: function (v) { return v.toFixed(0) } }
     SettingSlider { label: "GLYPH CHANGES"; key: "mutation_rate"; minimum: 0; maximum: 10; step: 1; format: function (v) { return v.toFixed(0) } }
