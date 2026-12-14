@@ -49,6 +49,8 @@ test("appearance defaults", () => {
   assert.equal(r.mutationRate, 5)        // Medium
   assert.deepEqual([3, 7], ["low", "high"].map(v => S.resolve({ variance: v }, null, null).mutationRate))
   for (const k of ["glidingMotion", "brightHeads", "fadeTrails", "blendColors"]) assert.equal(r[k], true, k)
+  const off = S.resolve({ bright_heads: false, fade_trails: false }, null, null)
+  assert.deepEqual([off.brightHeads, off.fadeTrails], [true, true])   // not settings any more
 })
 
 test("resolve types and clamps every knob", () => {
@@ -175,8 +177,8 @@ test("tile arguments follow the resolved palette", () => {
   const r = S.resolve({}, { head_color: "#ffffff", tail_colors: "#aa0000, #bb0000 | #00cc00" }, null)
   const p = S.palette(r, tokyo, shellFallbacks)
   assert.deepEqual(plain(S.tileArgs(r, p, "#1a1b26")), ["#1a1b26", "#aa0000 #bb0000|#00cc00", "#ffffff", "0.85", "3"])
-  const flat = S.resolve({ fade_trails: false, blend_colors: false }, { head_color: "#ffffff", tail_colors: "#aa0000" }, null)
-  assert.deepEqual(plain(S.tileArgs(flat, S.palette(flat, tokyo, shellFallbacks), "#000000")).slice(3), ["0", "0"])
+  const flat = S.resolve({ blend_colors: false }, { head_color: "#ffffff", tail_colors: "#aa0000" }, null)
+  assert.deepEqual(plain(S.tileArgs(flat, S.palette(flat, tokyo, shellFallbacks), "#000000")).slice(3), ["0.85", "0"])
   const plainR = S.resolve({}, { tail_colors: "", color: "green" }, null)
   assert.equal(S.tileArgs(plainR, S.palette(plainR, tokyo, shellFallbacks), "#000000")[1], "#9ece6a")
 })

@@ -28,8 +28,6 @@ var DEFAULTS = {
   // One of DENSITY_LEVELS.
   density: 4,
   gliding_motion: true,
-  bright_heads: true,
-  fade_trails: true,
   blend_colors: true,
 
   opacity: 1.0,
@@ -52,7 +50,7 @@ var DEFAULTS = {
 
 // The text and display settings the panel edits (and resets).
 var DISPLAY_KEYS = ["font_family", "font_size", "glyph_style", "speed", "variance", "density",
-  "gliding_motion", "bright_heads", "fade_trails", "blend_colors"]
+  "gliding_motion", "blend_colors"]
 
 var SPEED_RANGE = [1, 4]
 
@@ -276,8 +274,9 @@ function resolve(userSettings, themeRain, preset) {
     lengthVariance: VARIANCES[variance].lengthVariance,
     mutationRate: VARIANCES[variance].mutationRate,
     glidingMotion: bool(s.gliding_motion, true),
-    brightHeads: bool(s.bright_heads, true),
-    fadeTrails: bool(s.fade_trails, true),
+    // Not settings: always on (they cost nothing measurable).
+    brightHeads: true,
+    fadeTrails: true,
     // Not a setting: on when plugged in, off on battery (withPower).
     glow: true,
     blendColors: bool(s.blend_colors, true),
